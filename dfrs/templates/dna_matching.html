@@ -1,0 +1,165 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}DNA Matching | DFRS{% endblock %}
+{% block page_title %}DNA Matching{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+
+        <div class="dashboard-header">
+            <span>DFRS DNA IDENTIFICATION</span>
+            <h1>DNA Profile Matching</h1>
+            <p>
+                Select a missing person and a found person from the
+                database. The system will use their registered DNA
+                profiles for the comparison.
+            </p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="dashboard-card">
+
+            <h2>Compare DNA Profiles</h2>
+
+            <form method="POST"
+                  action="{{ url_for('compare_dna') }}"
+                  id="compareForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <!-- Missing person -->
+                <div class="form-group">
+                    <label for="missing_person_id">Missing Person</label>
+
+                    <select id="missing_person_id"
+                            name="missing_person_id"
+                            required
+                            onchange="updateSubmitState()">
+
+                        <option value="">Select missing person</option>
+
+                        {% for person in missing_persons %}
+                            {% set has_dna = person.id in missing_dna_by_person %}
+                            <option value="{{ person.id }}"
+                                    data-has-dna="{{ '1' if has_dna else '0' }}">
+                                {{ person.full_name }}
+                                — ID {{ person.id }}
+                                {% if person.last_seen_location %}
+                                    — {{ person.last_seen_location }}
+                                {% endif %}
+                                {% if has_dna %}
+                                    — DNA on file
+                                {% else %}
+                                    — NO DNA RECORD
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <p class="required-note" id="missingHint" style="display:none;">
+                        ⚠ This person has no DNA record yet.
+                        <a href="{{ url_for('dna_records') }}">Register DNA</a> first.
+                    </p>
+                </div>
+
+                <!-- Found person -->
+                <div class="form-group">
+                    <label for="found_person_id">Found Person</label>
+
+                    <select id="found_person_id"
+                            name="found_person_id"
+                            required
+                            onchange="updateSubmitState()">
+
+                        <option value="">Select found person</option>
+
+                        {% for person in found_persons %}
+                            {% set has_dna = person.id in found_dna_by_person %}
+                            <option value="{{ person.id }}"
+                                    data-has-dna="{{ '1' if has_dna else '0' }}">
+                                {{ person.full_name }}
+                                — ID {{ person.id }}
+                                {% if person.location_found %}
+                                    — {{ person.location_found }}
+                                {% endif %}
+                                {% if has_dna %}
+                                    — DNA on file
+                                {% else %}
+                                    — NO DNA RECORD
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <p class="required-note" id="foundHint" style="display:none;">
+                        ⚠ This person has no DNA record yet.
+                        <a href="{{ url_for('dna_records') }}">Register DNA</a> first.
+                    </p>
+                </div>
+
+                <div class="required-note">
+                    <strong>Important:</strong>
+                    <p>
+                        DNA comparison results are potential
+                        identification evidence only. Results
+                        require review by authorized personnel.
+                    </p>
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="compareBtn"
+                            disabled>
+
+                        Compare DNA Profiles
+
+                    </button>
+
+                    <a href="{{ url_for('search_dna_page') }}"
+                       class="btn btn-secondary">
+                        Search reference dataset
+                    </a>
+
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+</section>
+
+<script>
+function updateSubmitState() {
+    const missingSel = document.getElementById("missing_person_id");
+    const foundSel = document.getElementById("found_person_id");
+    const btn = document.getElementById("compareBtn");
+
+    const missingOpt = missingSel.options[missingSel.selectedIndex];
+    const foundOpt = foundSel.options[foundSel.selectedIndex];
+
+    const missingHasDna =
+        missingOpt && missingOpt.dataset.hasDna === "1";
+    const foundHasDna =
+        foundOpt && foundOpt.dataset.hasDna === "1";
+
+    document.getElementById("missingHint").style.display =
+        (missingSel.value && !missingHasDna) ? "block" : "none";
+
+    document.getElementById("foundHint").style.display =
+        (foundSel.value && !foundHasDna) ? "block" : "none";
+
+    btn.disabled = !(missingHasDna && foundHasDna);
+}
+</script>
+{% endblock %}

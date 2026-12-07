@@ -1,0 +1,456 @@
+{% extends "layouts/family.html" %}
+
+{% block title %}Report Missing Person | DFRS{% endblock %}
+{% block page_title %}Report Missing Person{% endblock %}
+
+{% block head %}
+<style>
+        /* ---- Multi-photo preview styling ---- */
+        .photo-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .photo-preview .thumb {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+
+        .photo-preview .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            display: block;
+        }
+
+        .photo-preview .remove-btn {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .photo-preview .remove-btn:hover {
+            background: rgba(200, 0, 0, 0.9);
+        }
+
+        .photo-counter {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 6px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>MISSING PERSON REPORT</span>
+
+            <h1>Report a Missing Person</h1>
+
+            <p>
+                Provide accurate information to help disaster
+                response teams identify and reunite missing persons
+                with their families.
+            </p>
+
+        </div>
+
+        <!-- Flash Messages -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                <div class="flash-messages">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+        <div class="management-card">
+
+            <form method="POST"
+                  action="{{ url_for('report_missing') }}"
+                  enctype="multipart/form-data"
+                  class="missing-person-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <!-- Personal Information -->
+
+                <h2>Personal Information</h2>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="full_name">
+                            Full Name *
+                        </label>
+
+                        <input
+                            type="text"
+                            id="full_name"
+                            name="full_name"
+                            placeholder="Enter full name"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="gender">
+                            Gender
+                        </label>
+
+                        <select id="gender" name="gender">
+
+                            <option value="">
+                                Select gender
+                            </option>
+
+                            <option value="Male">
+                                Male
+                            </option>
+
+                            <option value="Female">
+                                Female
+                            </option>
+
+                            <option value="Other">
+                                Other
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="age">
+                            Age
+                        </label>
+
+                        <input
+                            type="number"
+                            id="age"
+                            name="age"
+                            min="0"
+                            max="150"
+                            placeholder="Enter age"
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="date_of_birth">
+                            Date of Birth
+                        </label>
+
+                        <input
+                            type="date"
+                            id="date_of_birth"
+                            name="date_of_birth"
+                        >
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="phone_number">
+                        Phone Number
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="phone_number"
+                        name="phone_number"
+                        placeholder="Enter phone number"
+                    >
+
+                </div>
+
+                <!-- Disaster Information -->
+
+                <h2>Disaster Information</h2>
+
+                <div class="form-group">
+
+                    <label for="disaster_event_id">
+                        Related Disaster Event
+                    </label>
+
+                    <select
+                        id="disaster_event_id"
+                        name="disaster_event_id"
+                    >
+
+                        <option value="">
+                            Select disaster event
+                        </option>
+
+                        {% for disaster in disasters %}
+
+                        <option value="{{ disaster.id }}">
+                            {{ disaster.event_name }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="last_seen_location">
+                        Last Seen Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="last_seen_location"
+                        name="last_seen_location"
+                        placeholder="Where was the person last seen?"
+                    >
+
+                </div>
+
+                <!-- Description -->
+
+                <h2>Physical Description</h2>
+
+                <div class="form-group">
+
+                    <label for="physical_description">
+                        Physical Description
+                    </label>
+
+                    <textarea
+                        id="physical_description"
+                        name="physical_description"
+                        rows="5"
+                        placeholder="Describe height, complexion, hair, scars, distinguishing marks, etc."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="clothing_description">
+                        Clothing Description
+                    </label>
+
+                    <textarea
+                        id="clothing_description"
+                        name="clothing_description"
+                        rows="4"
+                        placeholder="Describe what the person was wearing when last seen."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="additional_information">
+                        Additional Information
+                    </label>
+
+                    <textarea
+                        id="additional_information"
+                        name="additional_information"
+                        rows="5"
+                        placeholder="Provide any other relevant information."
+                    ></textarea>
+
+                </div>
+
+                <p class="required-note">
+                    * Required field
+                </p>
+
+                <!-- ============================================ -->
+                <!-- Photographs — Multiple Upload                -->
+                <!-- ============================================ -->
+
+                <div class="form-group">
+
+                    <label for="photos">
+                        Photographs (up to 6)
+                    </label>
+
+                    <input
+                        type="file"
+                        id="photos"
+                        name="photos"
+                        accept=".jpg,.jpeg,.png"
+                        multiple
+                    >
+
+                    <p class="required-note">
+                        Upload one or more clear photographs of the
+                        missing person.
+                        Hold <strong>Ctrl</strong> (or
+                        <strong>Cmd</strong> on Mac) to select
+                        multiple files.
+                        Accepted formats: JPG, JPEG, PNG.
+                        Maximum total size: 30 MB.
+                    </p>
+
+                    <div id="photo-preview" class="photo-preview"></div>
+
+                    <p id="photo-counter" class="photo-counter"></p>
+
+                </div>
+
+                <button type="submit"
+                        class="nav-button">
+
+                    Submit Missing Person Report
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- ============================================ -->
+<!-- Multi-Photo Preview Script                   -->
+<!-- ============================================ -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const input   = document.getElementById('photos');
+    const preview = document.getElementById('photo-preview');
+    const counter = document.getElementById('photo-counter');
+    const MAX     = 6;
+    const MAX_BYTES = 30 * 1024 * 1024; // 30 MB total
+
+    // DataTransfer lets us keep a mutable file list
+    let dt = new DataTransfer();
+
+    input.addEventListener('change', function () {
+
+        const incoming = Array.from(input.files);
+
+        for (const file of incoming) {
+
+            if (dt.items.length >= MAX) {
+                alert(`You can select at most ${MAX} photos.`);
+                break;
+            }
+
+            // Skip duplicates (same name + same size)
+            const exists = Array.from(dt.files).some(
+                f => f.name === file.name && f.size === file.size
+            );
+            if (exists) continue;
+
+            dt.items.add(file);
+        }
+
+        // Check total size
+        const totalSize = Array.from(dt.files)
+            .reduce((sum, f) => sum + f.size, 0);
+        if (totalSize > MAX_BYTES) {
+            alert(
+                "Total size of selected photos exceeds 30 MB. " +
+                "Please remove some files."
+            );
+        }
+
+        input.files = dt.files;
+        renderPreview();
+    });
+
+    function renderPreview() {
+
+        preview.innerHTML = '';
+
+        Array.from(dt.files).forEach((file, index) => {
+
+            const wrap = document.createElement('div');
+            wrap.className = 'thumb';
+
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            img.onload = () => URL.revokeObjectURL(img.src);
+            img.alt = file.name;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'remove-btn';
+            btn.textContent = '×';
+            btn.title = 'Remove this photo';
+            btn.addEventListener('click', () => {
+
+                const remaining = Array.from(dt.files)
+                    .filter((_, i) => i !== index);
+
+                dt = new DataTransfer();
+                remaining.forEach(f => dt.items.add(f));
+
+                input.files = dt.files;
+                renderPreview();
+            });
+
+            wrap.appendChild(img);
+            wrap.appendChild(btn);
+            preview.appendChild(wrap);
+        });
+
+        if (dt.files.length > 0) {
+            counter.textContent =
+                `${dt.files.length} photo(s) selected`;
+        } else {
+            counter.textContent = '';
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Identification Review | DFRS{% endblock %}
+{% block page_title %}Identification Review{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS IDENTIFICATION</span>
+
+            <h1>
+                Combined Identification Review
+            </h1>
+
+            <p>
+                Review available facial and DNA evidence
+                associated with a potential person match.
+            </p>
+
+        </div>
+
+        <!-- PERSON INFORMATION -->
+
+        <div class="dashboard-card">
+
+            <h2>
+                Case Information
+            </h2>
+
+            <p>
+                <strong>
+                    Missing Person:
+                </strong>
+
+                {{ missing_person.full_name }}
+
+            </p>
+
+            <p>
+                <strong>
+                    Missing Person ID:
+                </strong>
+
+                {{ missing_person.id }}
+
+            </p>
+
+            <p>
+                <strong>
+                    Found Person:
+                </strong>
+
+                {{ found_person.full_name }}
+
+            </p>
+
+            <p>
+                <strong>
+                    Found Person ID:
+                </strong>
+
+                {{ found_person.id }}
+
+            </p>
+
+        </div>
+
+        <!-- FACIAL EVIDENCE -->
+
+        <div class="dashboard-card">
+
+            <h2>
+                Facial Recognition Evidence
+            </h2>
+
+            {% if face_match %}
+
+                <p>
+
+                    <strong>
+                        Similarity Indicator:
+                    </strong>
+
+                    {{ "%.2f"|format(
+                        face_match.similarity
+                    ) }}%
+
+                </p>
+
+                <p>
+
+                    <strong>
+                        Facial Distance:
+                    </strong>
+
+                    {{ "%.4f"|format(
+                        face_match.facial_distance
+                    ) }}
+
+                </p>
+
+                <p>
+
+                    <strong>
+                        Status:
+                    </strong>
+
+                    {{ face_match.status }}
+
+                </p>
+
+            {% else %}
+
+                <p>
+                    No facial comparison record is
+                    available for this case.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- DNA EVIDENCE -->
+
+        <div class="dashboard-card">
+
+            <h2>
+                DNA Identification Evidence
+            </h2>
+
+            {% if dna_match %}
+
+                <p>
+
+                    <strong>
+                        DNA Match Score:
+                    </strong>
+
+                    {{ "%.2f"|format(
+                        dna_match.match_score
+                    ) }}%
+
+                </p>
+
+                <p>
+
+                    <strong>
+                        Status:
+                    </strong>
+
+                    {{ dna_match.status }}
+
+                </p>
+
+            {% else %}
+
+                <p>
+                    No DNA comparison record is
+                    available for this case.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- REVIEW -->
+
+        <div class="dashboard-card">
+
+            <h2>
+                Identification Review
+            </h2>
+
+            <p>
+                Review all available evidence before
+                recording a decision.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'combined_verification'
+                  ) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <input
+                    type="hidden"
+                    name="missing_person_id"
+                    value="{{ missing_person.id }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="found_person_id"
+                    value="{{ found_person.id }}"
+                >
+
+                <div class="form-group">
+
+                    <label for="decision">
+                        Verification Decision
+                    </label>
+
+                    <select
+                        id="decision"
+                        name="decision"
+                        required
+                    >
+
+                        <option value="">
+                            Select decision
+                        </option>
+
+                        <option value="confirmed">
+                            Confirm Identification
+                        </option>
+
+                        <option value="rejected">
+                            Reject Identification
+                        </option>
+
+                        <option value="further_investigation">
+                            Further Investigation Required
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="review_notes">
+                        Review Notes
+                    </label>
+
+                    <textarea
+                        id="review_notes"
+                        name="review_notes"
+                        rows="6"
+                        placeholder="Enter verification observations and supporting information..."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button
+                        type="submit"
+                        class="btn"
+                    >
+
+                        Save Identification Decision
+
+                    </button>
+
+                    <a
+                        href="{{ url_for(
+                            'agent_dashboard'
+                        ) }}"
+                        class="btn"
+                    >
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        <div class="required-note">
+
+            <strong>
+                Important:
+            </strong>
+
+            <p>
+                Facial similarity and DNA comparison
+                results are supporting evidence and should
+                not be treated as automatic confirmation of
+                identity. An authorized officer must review
+                the case before recording an identification
+                decision.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

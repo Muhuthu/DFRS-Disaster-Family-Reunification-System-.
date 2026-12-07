@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Search DNA | DFRS{% endblock %}
+{% block page_title %}Search DNA{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+
+        <div class="dashboard-header">
+            <span>DFRS DNA IDENTIFICATION</span>
+            <h1>Search DNA Reference &amp; Registered Records</h1>
+            <p>
+                Search the <strong>{{ total_registered }}</strong> registered DNA
+                records by sample code, or paste an STR profile to compare it
+                with every record at once (like a DNA index database).
+                Allele frequencies come from
+                <strong>{{ total_reference }}</strong> reference profiles.
+            </p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="dashboard-card">
+
+            <h2>Find by sample code</h2>
+
+            <form method="GET" action="{{ url_for('search_dna_results') }}">
+                <div class="form-group">
+                    <label for="q">Sample code (or part of it)</label>
+                    <input type="text" id="q" name="q" required
+                           placeholder="e.g. DFRS-DNA-001">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn">Search</button>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="dashboard-card" style="margin-top:24px;">
+
+            <h2>Search by DNA profile</h2>
+
+            <form method="POST" action="{{ url_for('search_dna_results') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="profile">STR profile</label>
+                    <textarea id="profile" name="profile" rows="5" required
+                              placeholder="D8S1179:13,14; D21S11:29,30.2; TH01:6,9.3; ..."></textarea>
+                    <small>
+                        Every active DNA record is compared with this profile.
+                        Records that match as the same person or as a
+                        parent/child are listed, strongest first.
+                    </small>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn">Search database</button>
+                </div>
+            </form>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

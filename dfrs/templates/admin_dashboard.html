@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Administrator Dashboard | DFRS{% endblock %}
+{% block page_title %}Administrator Dashboard{% endblock %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <span class="eyebrow">Administrator</span>
+        <h1>Welcome, {{ session["user_name"] }}</h1>
+        <p>Manage users, agencies and disaster events across the Disaster Family Reunification System.</p>
+    </div>
+</section>
+
+<div class="section-title"><h2>Management</h2></div>
+
+<div class="tiles">
+    <a href="{{ url_for('admin_users') }}" class="tile">
+        <span class="tile-icon">{{ icon("users", 22) }}</span>
+        <span><h3>User Management</h3><p>Manage system users and their roles.</p></span>
+    </a>
+    <a href="{{ url_for('admin_agencies') }}" class="tile">
+        <span class="tile-icon navy">{{ icon("building", 22) }}</span>
+        <span><h3>Agencies</h3><p>Manage disaster response agencies.</p></span>
+    </a>
+    <a href="{{ url_for('admin_disasters') }}" class="tile">
+        <span class="tile-icon red">{{ icon("alert", 22) }}</span>
+        <span><h3>Disaster Events</h3><p>Manage registered disaster events.</p></span>
+    </a>
+</div>
+
+<div class="section-title"><h2>Coming soon</h2></div>
+
+<div class="tiles">
+    <div class="tile tile-disabled">
+        <span class="tile-icon green">{{ icon("activity", 22) }}</span>
+        <span><h3>Reports</h3><p>View system reports and statistics.</p></span>
+    </div>
+    <div class="tile tile-disabled">
+        <span class="tile-icon amber">{{ icon("list", 22) }}</span>
+        <span><h3>Audit Logs</h3><p>Monitor important system activities.</p></span>
+    </div>
+</div>
+{% endblock %}

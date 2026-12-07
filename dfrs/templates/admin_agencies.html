@@ -1,0 +1,173 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Agency Management | DFRS{% endblock %}
+{% block page_title %}Agency Management{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>ADMINISTRATION</span>
+
+            <h1>Agency Management</h1>
+
+            <p>
+                Register and manage organizations participating
+                in disaster response.
+            </p>
+
+        </div>
+
+        <!-- Register Agency -->
+
+        <div class="management-card">
+
+            <h2>Register New Agency</h2>
+
+            <form method="POST"
+                  action="{{ url_for('admin_agencies') }}"
+                  class="agency-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+
+                    <label for="agency_name">
+                        Agency Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="agency_name"
+                        name="agency_name"
+                        placeholder="Enter agency name"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="agency_type">
+                        Agency Type
+                    </label>
+
+                    <select
+                        id="agency_type"
+                        name="agency_type"
+                        required
+                    >
+
+                        <option value="">
+                            Select agency type
+                        </option>
+
+                        <option value="Disaster Management">
+                            Disaster Management
+                        </option>
+
+                        <option value="Police">
+                            Police
+                        </option>
+
+                        <option value="Hospital">
+                            Hospital
+                        </option>
+
+                        <option value="Rescue Organization">
+                            Rescue Organization
+                        </option>
+
+                        <option value="Humanitarian Organization">
+                            Humanitarian Organization
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <button type="submit"
+                        class="nav-button">
+
+                    Register Agency
+
+                </button>
+
+            </form>
+
+        </div>
+
+        <!-- Registered Agencies -->
+
+        <div class="management-card">
+
+            <h2>Registered Agencies</h2>
+
+            <div class="users-table-container">
+
+                <table class="users-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>ID</th>
+
+                            <th>Agency Name</th>
+
+                            <th>Agency Type</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for agency in agencies %}
+
+                        <tr>
+
+                            <td>
+                                {{ agency.id }}
+                            </td>
+
+                            <td>
+                                {{ agency.agency_name }}
+                            </td>
+
+                            <td>
+                                {{ agency.agency_type }}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="3">
+                                No agencies have been registered yet.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

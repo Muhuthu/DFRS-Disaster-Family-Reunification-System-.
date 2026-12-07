@@ -1,0 +1,105 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Reunification Cases - DFRS{% endblock %}
+{% block page_title %}Reunification Cases{% endblock %}
+
+{% block content %}
+    <div class="container">
+
+        <h1>Reunification Cases</h1>
+
+        <p>
+            Manage confirmed and potential identification cases
+            and track the reunification process.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        {% if cases %}
+
+            {% for case in cases %}
+
+                <div class="dashboard-card">
+
+                    <h3>
+                        Case #{{ case.id }}
+                    </h3>
+
+                    <p>
+                        <strong>Missing Person:</strong>
+                        {{ case.missing_person.full_name }}
+                    </p>
+
+                    <p>
+                        <strong>Found Person:</strong>
+                        {{ case.found_person.full_name }}
+                    </p>
+
+                    <p>
+                        <strong>Identification Status:</strong>
+                        {{ case.identification_status }}
+                    </p>
+
+                    <p>
+                        <strong>Reunification Status:</strong>
+                        {{ case.reunification_status }}
+                    </p>
+
+                    <p>
+                        <strong>Created:</strong>
+                        {{ case.created_at }}
+                    </p>
+
+                    <a
+                        href="{{ url_for(
+                            'reunification_case_detail',
+                            case_id=case.id
+                        ) }}"
+                        class="dashboard-button"
+                    >
+                        View Case
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="dashboard-card">
+
+                <h3>No Reunification Cases</h3>
+
+                <p>
+                    There are currently no reunification cases.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <br>
+
+        <a
+            href="{{ url_for('agent_dashboard') }}"
+            class="dashboard-button"
+        >
+            Back to Dashboard
+        </a>
+
+    </div>
+{% endblock %}

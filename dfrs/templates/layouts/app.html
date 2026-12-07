@@ -1,0 +1,109 @@
+{#
+    Layout for agents and administrators:
+    fixed sidebar on desktop, slide-in drawer on mobile, sticky top bar.
+#}
+{% extends "layouts/base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block body_class %}layout-app{% endblock %}
+
+
+{% block body %}
+{% macro nav_item(endpoint, label, icon_name, also=()) -%}
+    {% set active = request.endpoint == endpoint or request.endpoint in also %}
+    <a href="{{ url_for(endpoint) }}" class="side-link{{ ' active' if active }}"{{ ' aria-current="page"'|safe if active }}>
+        {{ icon(icon_name, 18) }}<span>{{ label }}</span>
+    </a>
+{%- endmacro %}
+{% set role = session.get("user_role") %}
+{% set name = session.get("user_name") or "User" %}
+
+<div class="app-shell">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+            <a href="{{ url_for('dashboard') }}" class="brand">
+                <span class="brand-mark">{{ icon("shield", 20) }}</span>
+                <span>DFRS</span>
+            </a>
+            <button type="button" class="icon-btn sidebar-close" data-close="sidebar" aria-label="Close menu">
+                {{ icon("x", 20) }}
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+        {% if role == "administrator" %}
+            <small class="side-label">Overview</small>
+            {{ nav_item("admin_dashboard", "Dashboard", "grid") }}
+            <small class="side-label">Management</small>
+            {{ nav_item("admin_users", "Users", "users") }}
+            {{ nav_item("admin_agencies", "Agencies", "building") }}
+            {{ nav_item("admin_disasters", "Disaster Events", "alert") }}
+        {% else %}
+            <small class="side-label">Workspace</small>
+            {{ nav_item("agent_dashboard", "Dashboard", "grid") }}
+            {{ nav_item("notifications", "Notifications", "bell") }}
+
+            <small class="side-label">Persons</small>
+            {{ nav_item("report_found", "Report Found Person", "user-plus") }}
+            {{ nav_item("found_persons", "Found Persons", "users") }}
+            {{ nav_item("search_persons", "Search Persons", "search") }}
+
+            <small class="side-label">Identification</small>
+            {{ nav_item("face_matching", "Facial Matching", "scan-face", ("compare_person_faces", "face_search")) }}
+            {{ nav_item("dna_records", "DNA Records", "dna") }}
+            {{ nav_item("dna_matching", "DNA Matching", "flask", ("compare_dna",)) }}
+            {{ nav_item("search_dna_page", "Search DNA", "search", ("search_dna_results",)) }}
+            {{ nav_item("combined_identification", "Combined Review", "merge", ("identification_review",)) }}
+            {{ nav_item("match_verification", "Match Verification", "clipboard-check", ("verify_match",)) }}
+
+            <small class="side-label">Reunification</small>
+            {{ nav_item("reunification_cases", "Reunification Cases", "folder", ("reunification_case_detail",)) }}
+        {% endif %}
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('logout') }}" class="side-link">
+                {{ icon("log-out", 18) }}<span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="sidebar-backdrop" data-close="sidebar"></div>
+
+    <div class="app-main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn menu-toggle" data-open="sidebar" aria-label="Open menu">
+                    {{ icon("menu", 22) }}
+                </button>
+                <div class="topbar-title">
+                    <small>{{ "Administration" if role == "administrator" else "Disaster Response" }}</small>
+                    <strong>{% block page_title %}Dashboard{% endblock %}</strong>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <a href="{{ url_for('notifications') }}" class="icon-btn" aria-label="Notifications">
+                    {{ icon("bell", 20) }}
+                </a>
+                <div class="user-chip">
+                    <span class="avatar">{{ (name.split()[0][:1] ~ (name.split()[-1][:1] if name.split()|length > 1 else ""))|upper }}</span>
+                    <span class="user-chip-text">
+                        <strong>{{ name }}</strong>
+                        <small>{{ "Administrator" if role == "administrator" else "Response Agent" }}</small>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        {% include "_flash_messages.html" %}
+
+        <main class="page">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+{% include "_session_beacon.html" %}
+{% endblock %}

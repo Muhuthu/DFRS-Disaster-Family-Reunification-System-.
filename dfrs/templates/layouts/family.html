@@ -1,0 +1,62 @@
+{#
+    Family portal layout: simple top bar, bottom tab bar on phones,
+    and the "Install app" prompt (PWA).
+#}
+{% extends "layouts/base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block body_class %}layout-family{% endblock %}
+
+
+{% block body %}
+{% macro tab(endpoint, label, icon_name) -%}
+    {% set active = request.endpoint == endpoint %}
+    <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}"{{ ' aria-current="page"'|safe if active }}>
+        {{ icon(icon_name, 20) }}<span>{{ label }}</span>
+    </a>
+{%- endmacro %}
+{% set name = session.get("user_name") or "" %}
+
+<header class="fam-header">
+    <div class="fam-header-inner">
+        <a href="{{ url_for('family_dashboard') }}" class="brand brand-dark">
+            <span class="brand-mark">{{ icon("shield", 20) }}</span>
+            <span>DFRS</span>
+        </a>
+
+        <nav class="fam-nav">
+            {{ tab("family_dashboard", "Home", "home") }}
+            {{ tab("report_missing", "Report Missing", "file-plus") }}
+            {{ tab("my_missing_reports", "My Reports", "file-text") }}
+            {{ tab("track_case", "Track Case", "activity") }}
+            {{ tab("notifications", "Notifications", "bell") }}
+        </nav>
+
+        <div class="fam-header-actions">
+            <button type="button" class="btn btn-outline btn-sm pwa-install-trigger" hidden>
+                {{ icon("download", 16) }} Install app
+            </button>
+            <a href="{{ url_for('logout') }}" class="icon-btn" aria-label="Logout" title="Logout">
+                {{ icon("log-out", 20) }}
+            </a>
+        </div>
+    </div>
+</header>
+
+{% include "_flash_messages.html" %}
+
+<main class="page fam-page">
+    {% block content %}{% endblock %}
+</main>
+
+<nav class="tabbar" aria-label="Main">
+    {{ tab("family_dashboard", "Home", "home") }}
+    {{ tab("report_missing", "Report", "file-plus") }}
+    {{ tab("my_missing_reports", "Reports", "file-text") }}
+    {{ tab("track_case", "Track", "activity") }}
+    {{ tab("notifications", "Alerts", "bell") }}
+</nav>
+
+{% include "_pwa_install.html" %}
+{% include "_session_beacon.html" %}
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Verify Match | DFRS{% endblock %}
+{% block page_title %}Verify Match{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS MATCH REVIEW</span>
+
+            <h1>
+                Review Potential Match #{{ match.id }}
+            </h1>
+
+            <p>
+                Review the facial comparison result and
+                record an authorized verification decision.
+            </p>
+
+        </div>
+
+        <div class="dashboard-card">
+
+            <h2>
+                Facial Comparison
+            </h2>
+
+            <p>
+                <strong>Missing Person ID:</strong>
+                {{ match.missing_person_id }}
+            </p>
+
+            <p>
+                <strong>Found Person ID:</strong>
+                {{ match.found_person_id }}
+            </p>
+
+            <p>
+                <strong>Facial Distance:</strong>
+                {{ "%.4f"|format(match.facial_distance) }}
+            </p>
+
+            <p>
+                <strong>Similarity Indicator:</strong>
+                {{ "%.2f"|format(match.similarity) }}%
+            </p>
+
+            <p>
+                <strong>Current Status:</strong>
+                {{ match.status }}
+            </p>
+
+        </div>
+
+        <div class="dashboard-card">
+
+            <h2>
+                Verification Decision
+            </h2>
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'verify_match',
+                      match_id=match.id
+                  ) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+
+                    <label for="decision">
+                        Decision
+                    </label>
+
+                    <select id="decision"
+                            name="decision"
+                            required>
+
+                        <option value="">
+                            Select a decision
+                        </option>
+
+                        <option value="confirmed">
+                            Confirm Match
+                        </option>
+
+                        <option value="rejected">
+                            Reject Match
+                        </option>
+
+                        <option value="further_investigation">
+                            Needs Further Investigation
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="review_notes">
+                        Review Notes
+                    </label>
+
+                    <textarea
+                        id="review_notes"
+                        name="review_notes"
+                        rows="6"
+                        placeholder="Enter observations, evidence or verification notes..."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="btn">
+
+                        Save Verification
+
+                    </button>
+
+                    <a href="{{ url_for(
+                        'match_verification'
+                    ) }}"
+                       class="btn">
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        <div class="required-note">
+
+            <strong>Verification Notice</strong>
+
+            <p>
+                Facial similarity alone does not establish
+                identity. The authorized officer should
+                consider the available case information and
+                other appropriate evidence before recording
+                a decision.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

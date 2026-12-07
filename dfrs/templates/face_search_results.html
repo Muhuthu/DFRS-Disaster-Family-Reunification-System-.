@@ -1,0 +1,108 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Face Search Results - DFRS{% endblock %}
+{% block page_title %}Face Search Results{% endblock %}
+
+{% block content %}
+    <main class="dashboard-container">
+        <section class="dashboard-card">
+
+            <h2>Candidates for {{ subject.full_name }}</h2>
+
+            <p>
+                {{ "Missing" if subject_type == "missing" else "Found" }} person
+                (ID {{ subject.id }}), {{ subject_photo_count }} usable photo(s),
+                compared with {{ total_candidates }}
+                {{ "found" if candidate_type == "found" else "missing" }} person(s)
+                {%- if skipped %} ({{ skipped }} skipped: no usable face){% endif %}.
+            </p>
+
+            {% if subject_warning %}
+                <div class="warning-box">{{ subject_warning }}</div>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            {% if ranked %}
+            <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Photo</th>
+                        <th>Name</th>
+                        <th>Distance</th>
+                        <th>Confidence</th>
+                        <th>Result</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in ranked %}
+                    {% set person = item.person %}
+                    {% set r = item.result %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            <img class="thumb"
+                                 src="{{ url_for('uploaded_person_photo', filename=r.best_pair[1]) }}"
+                                 alt="Photo of {{ person.full_name }}">
+                        </td>
+                        <td>
+                            {{ person.full_name }}<br>
+                            <small>ID {{ person.id }}
+                            {% if candidate_type == "found" and person.location_found %}
+                                · found at {{ person.location_found }}
+                            {% elif candidate_type == "missing" and person.last_seen_location %}
+                                · last seen {{ person.last_seen_location }}
+                            {% endif %}</small>
+                        </td>
+                        <td>{{ "%.4f"|format(r.distance) }}</td>
+                        <td>{{ "%.1f"|format(r.similarity) }}%</td>
+                        <td><span class="band-badge band-{{ r.band }}">{{ r.band_label }}</span></td>
+                        <td>
+                            <form method="POST" action="{{ url_for('compare_person_faces') }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="missing_person_id"
+                                       value="{{ subject.id if subject_type == 'missing' else person.id }}">
+                                <input type="hidden" name="found_person_id"
+                                       value="{{ person.id if subject_type == 'missing' else subject.id }}">
+                                <button type="submit" class="btn btn-primary">Record match</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+                <p>
+                    No likely matches were found
+                    {% if not show_all %}(distance above the 0.60 threshold for everyone){% endif %}.
+                </p>
+            {% endif %}
+
+            <div class="form-actions">
+                {% if not show_all %}
+                    <a class="btn btn-secondary"
+                       href="{{ url_for('face_search', show='all', **({'missing_person_id': subject.id} if subject_type == 'missing' else {'found_person_id': subject.id})) }}">
+                        Show all candidates, including unlikely ones
+                    </a>
+                {% endif %}
+                <a class="btn btn-secondary" href="{{ url_for('face_matching') }}">Back to Facial Matching</a>
+            </div>
+
+            <p class="required-note">
+                <strong>Important:</strong>
+                these are possible matches ranked by facial similarity only.
+                "Record match" saves the result for review; an authorized
+                agent must still verify identity with other evidence.
+            </p>
+
+        </section>
+    </main>
+{% endblock %}

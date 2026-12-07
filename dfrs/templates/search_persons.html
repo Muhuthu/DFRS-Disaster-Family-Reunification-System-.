@@ -1,0 +1,233 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Search Persons - DFRS{% endblock %}
+{% block page_title %}Search Persons{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS IDENTIFICATION</span>
+
+            <h1>Search Persons</h1>
+
+            <p>
+                Search missing and found-person records
+                registered in the system.
+            </p>
+
+        </div>
+
+        <!-- SEARCH FORM -->
+
+        <div class="management-card">
+
+            <form method="GET"
+                  action="{{ url_for('search_persons') }}">
+
+                <div class="form-group">
+
+                    <label for="q">
+                        Person's Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="q"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Enter person's name"
+                    >
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="nav-button register-submit"
+                >
+                    Search Persons
+                </button>
+
+            </form>
+
+        </div>
+
+        {% if search_query %}
+
+        <!-- MISSING PERSON RESULTS -->
+
+        <div class="management-card">
+
+            <h2>
+                Missing Person Results
+            </h2>
+
+            {% if missing_results %}
+
+            <div class="users-table-container">
+
+                <table class="users-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Case ID</th>
+                            <th>Name</th>
+                            <th>Gender</th>
+                            <th>Age</th>
+                            <th>Last Seen</th>
+                            <th>Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for person in missing_results %}
+
+                        <tr>
+
+                            <td>
+                                DFRS-MISSING-{{ "%05d"|format(person.id) }}
+                            </td>
+
+                            <td>
+                                {{ person.full_name }}
+                            </td>
+
+                            <td>
+                                {{ person.gender or "Unknown" }}
+                            </td>
+
+                            <td>
+                                {{ person.age or "Unknown" }}
+                            </td>
+
+                            <td>
+                                {{ person.last_seen_location or "Not provided" }}
+                            </td>
+
+                            <td>
+
+                                <span class="role-badge">
+                                    {{ person.status|capitalize }}
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p>
+                No missing-person records matched
+                "{{ search_query }}".
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- FOUND PERSON RESULTS -->
+
+        <div class="management-card">
+
+            <h2>
+                Found Person Results
+            </h2>
+
+            {% if found_results %}
+
+            <div class="users-table-container">
+
+                <table class="users-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Case ID</th>
+                            <th>Name</th>
+                            <th>Gender</th>
+                            <th>Estimated Age</th>
+                            <th>Location Found</th>
+                            <th>Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for person in found_results %}
+
+                        <tr>
+
+                            <td>
+                                DFRS-FOUND-{{ "%05d"|format(person.id) }}
+                            </td>
+
+                            <td>
+                                {{ person.full_name }}
+                            </td>
+
+                            <td>
+                                {{ person.gender or "Unknown" }}
+                            </td>
+
+                            <td>
+                                {{ person.estimated_age or "Unknown" }}
+                            </td>
+
+                            <td>
+                                {{ person.location_found or "Not provided" }}
+                            </td>
+
+                            <td>
+
+                                <span class="role-badge">
+                                    {{ person.status|capitalize }}
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p>
+                No found-person records matched
+                "{{ search_query }}".
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}

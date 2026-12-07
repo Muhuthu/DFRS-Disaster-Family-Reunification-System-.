@@ -1,0 +1,13 @@
+Flask>=3.0
+Flask-SQLAlchemy>=3.1
+Flask-WTF>=1.2
+SQLAlchemy>=2.0
+PyMySQL>=1.1
+python-dotenv>=1.0
+Pillow>=10.0
+numpy>=1.26
+# Face recognition: dlib-bin is a prebuilt dlib (no C++ compiler needed).
+dlib-bin>=19.24
+face_recognition_models>=0.3.0
+# face_recognition itself pins the source "dlib" package, so install it with:
+#   pip install --no-deps face_recognition

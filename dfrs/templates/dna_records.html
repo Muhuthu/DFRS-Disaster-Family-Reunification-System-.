@@ -1,0 +1,253 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}DNA Records | DFRS{% endblock %}
+{% block page_title %}DNA Records{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS DNA IDENTIFICATION</span>
+
+            <h1>
+                DNA Identification Records
+            </h1>
+
+            <p>
+                Register authorized DNA reference profiles
+                for identification purposes.
+            </p>
+
+        </div>
+
+        <div class="dashboard-card">
+
+            <h2>
+                Register DNA Profile
+            </h2>
+
+            <form method="POST"
+                  action="{{ url_for('dna_records') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+
+                    <label for="person_type">
+                        Person Type
+                    </label>
+
+                    <select id="person_type"
+                            name="person_type"
+                            required>
+
+                        <option value="">
+                            Select person type
+                        </option>
+
+                        <option value="missing">
+                            Missing Person
+                        </option>
+
+                        <option value="found">
+                            Found Person
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="person_id">
+                        Person ID
+                    </label>
+
+                    <input
+                        type="number"
+                        id="person_id"
+                        name="person_id"
+                        min="1"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="sample_code">
+                        DNA Sample Code
+                    </label>
+
+                    <input
+                        type="text"
+                        id="sample_code"
+                        name="sample_code"
+                        placeholder="Example: DFRS-DNA-001"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="dna_profile">
+                        DNA Profile
+                    </label>
+
+                    <textarea
+                        id="dna_profile"
+                        name="dna_profile"
+                        rows="6"
+                        placeholder="D8S1179:13,14; D21S11:29,30.2; D7S820:10,11; CSF1PO:10,12; D3S1358:15,16; TH01:6,9.3; D13S317:11,12; D16S539:9,11; D2S1338:19,23; D19S433:13,14; vWA:16,17; TPOX:8,8; D18S51:14,16; D5S818:11,12; FGA:22,24; AMEL:X,Y"
+                        required
+                    ></textarea>
+                    <small>
+                        STR format: <code>LOCUS:allele,allele</code> separated by
+                        semicolons or new lines. Supported loci:
+                        {{ loci|join(", ") }}, AMEL (sex).
+                        At least 8 loci are needed for a conclusive comparison.
+                        Test profiles are in <code>data/demo_cases.csv</code>.
+                    </small>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="sample_source">
+                        Sample Source
+                    </label>
+
+                    <select id="sample_source" name="sample_source">
+                        <option value="">Select sample source</option>
+                        {% for source in sample_sources %}
+                            <option value="{{ source }}">{{ source }}</option>
+                        {% endfor %}
+                    </select>
+                    <small>
+                        For a missing person you can register either their own
+                        sample (personal item) or a parent/child's sample.
+                        The comparison checks both "same person" and
+                        "parent/child".
+                    </small>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="collection_date">
+                        Collection Date
+                    </label>
+
+                    <input
+                        type="date"
+                        id="collection_date"
+                        name="collection_date"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="laboratory_reference">
+                        Laboratory Reference
+                    </label>
+
+                    <input
+                        type="text"
+                        id="laboratory_reference"
+                        name="laboratory_reference"
+                    >
+
+                </div>
+
+                <div class="required-note">
+
+                    <strong>Privacy Notice:</strong>
+
+                    <p>
+                        This academic prototype should use
+                        simulated DNA profile data unless
+                        real genetic data has been lawfully
+                        obtained and authorized for processing.
+                    </p>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="btn">
+
+                        Save DNA Record
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        <div class="dashboard-card">
+
+            <h2>
+                Existing DNA Records
+            </h2>
+
+            {% if records %}
+
+                {% for record in records %}
+
+                <div class="required-note">
+
+                    <p>
+                        <strong>Sample Code:</strong>
+                        {{ record.sample_code }}
+                    </p>
+
+                    <p>
+                        <strong>Person Type:</strong>
+                        {{ record.person_type }}
+                    </p>
+
+                    <p>
+                        <strong>Person ID:</strong>
+                        {{ record.person_id }}
+                    </p>
+
+                    <p>
+                        <strong>Sample Source:</strong>
+                        {{ record.sample_source or "-" }}
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        {{ record.status }}
+                    </p>
+
+                    <p>
+                        <strong>Profile:</strong>
+                        <code class="dna-sequence">{{ record.dna_profile }}</code>
+                    </p>
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>
+                    No DNA records have been registered.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

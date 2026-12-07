@@ -1,0 +1,225 @@
+{% extends "layouts/family.html" %}
+
+{% block title %}My Missing Person Reports - DFRS{% endblock %}
+{% block page_title %}My Missing Person Reports{% endblock %}
+
+{% block head %}
+<style>
+        /* ---- Photo thumbnail strip in the table ---- */
+        .photo-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .photo-strip a {
+            display: block;
+            line-height: 0;
+        }
+
+        .photo-strip img {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            transition: transform 0.15s ease;
+        }
+
+        .photo-strip img:hover {
+            transform: scale(1.08);
+        }
+
+        .photo-strip img.primary {
+            box-shadow: 0 0 0 2px #2c7;
+            border-color: #2c7;
+        }
+
+        .photo-strip .no-photo {
+            color: #999;
+            font-size: 0.85rem;
+            font-style: italic;
+        }
+
+        .photo-count-badge {
+            display: inline-block;
+            background: #eef;
+            color: #335;
+            font-size: 0.75rem;
+            padding: 1px 6px;
+            border-radius: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS CASE MANAGEMENT</span>
+
+            <h1>My Missing Person Reports</h1>
+
+            <p>
+                View and track missing-person reports submitted
+                through your account.
+            </p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        {% if reports %}
+
+            <div class="users-table-container">
+
+                <table class="users-table">
+
+                    <thead>
+                        <tr>
+                            <th>Case ID</th>
+                            <th>Photos</th>
+                            <th>Full Name</th>
+                            <th>Gender</th>
+                            <th>Age</th>
+                            <th>Last Seen Location</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for report in reports %}
+
+                        <tr>
+
+                            <td>
+                                DFRS-{{ "%05d"|format(report.id) }}
+                            </td>
+
+                            <td>
+                                {% set photo_count = report.photos|length if report.photos else 0 %}
+
+                                {% if photo_count > 0 %}
+
+                                    <div class="photo-strip">
+                                        {% for photo in report.photos %}
+                                            <a href="{{ url_for('uploaded_person_photo',
+                                                                filename=photo.photo_filename) }}"
+                                               target="_blank"
+                                               title="View full-size photo">
+                                                <img
+                                                    src="{{ url_for('uploaded_person_photo',
+                                                                     filename=photo.photo_filename) }}"
+                                                    alt="Photo of {{ report.full_name }}"
+                                                    class="{% if photo.is_primary %}primary{% endif %}"
+                                                >
+                                            </a>
+                                        {% endfor %}
+                                    </div>
+
+                                {% elif report.photo_filename %}
+
+                                    {# Fallback for legacy rows created before
+                                       the MissingPersonPhoto table existed #}
+                                    <div class="photo-strip">
+                                        <a href="{{ url_for('uploaded_person_photo',
+                                                             filename=report.photo_filename) }}"
+                                           target="_blank">
+                                            <img
+                                                src="{{ url_for('uploaded_person_photo',
+                                                                 filename=report.photo_filename) }}"
+                                                alt="Photo of {{ report.full_name }}"
+                                                class="primary"
+                                            >
+                                        </a>
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="no-photo">No photos</span>
+
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ report.full_name }}
+                                {% if photo_count > 1 %}
+                                    <span class="photo-count-badge">
+                                        {{ photo_count }} photos
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ report.gender or "Not provided" }}
+                            </td>
+
+                            <td>
+                                {{ report.age or "Not provided" }}
+                            </td>
+
+                            <td>
+                                {{ report.last_seen_location or "Not provided" }}
+                            </td>
+
+                            <td>
+
+                                <span class="role-badge">
+                                    {{ report.status|capitalize }}
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="management-card">
+
+                <h2>No Reports Found</h2>
+
+                <p>
+                    You have not submitted any missing-person reports yet.
+                </p>
+
+                <a href="{{ url_for('report_missing') }}"
+                   class="dashboard-button">
+                    Report a Missing Person
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}

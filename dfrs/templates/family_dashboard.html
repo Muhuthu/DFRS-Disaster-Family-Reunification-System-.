@@ -1,0 +1,66 @@
+{% extends "layouts/family.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Family Dashboard | DFRS{% endblock %}
+{% block page_title %}Family Dashboard{% endblock %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <span class="eyebrow">Family portal</span>
+        <h1>Welcome, {{ session["user_name"] }}</h1>
+        <p>Report a missing relative, follow your case and get updates from response teams.</p>
+    </div>
+    <a href="{{ url_for('report_missing') }}" class="btn btn-light">
+        {{ icon("file-plus", 18) }} Report missing person
+    </a>
+</section>
+
+<div class="tiles">
+    <a href="{{ url_for('report_missing') }}" class="tile">
+        <span class="tile-icon red">{{ icon("file-plus", 22) }}</span>
+        <span>
+            <h3>Report Missing Person</h3>
+            <p>Submit details and up to 6 photos of a missing family member.</p>
+        </span>
+    </a>
+
+    <a href="{{ url_for('my_missing_reports') }}" class="tile">
+        <span class="tile-icon navy">{{ icon("file-text", 22) }}</span>
+        <span>
+            <h3>My Reports</h3>
+            <p>View the missing-person reports you have submitted.</p>
+        </span>
+    </a>
+
+    <a href="{{ url_for('track_case') }}" class="tile">
+        <span class="tile-icon">{{ icon("activity", 22) }}</span>
+        <span>
+            <h3>Track Case</h3>
+            <p>Follow each step of your reunification case.</p>
+        </span>
+    </a>
+
+    <a href="{{ url_for('notifications') }}" class="tile">
+        <span class="tile-icon amber">{{ icon("bell", 22) }}</span>
+        <span>
+            <h3>Notifications</h3>
+            <p>Updates about your reported case.</p>
+        </span>
+        {% if unread_notifications > 0 %}
+            <span class="notification-badge tile-badge">{{ unread_notifications }} new</span>
+        {% endif %}
+    </a>
+</div>
+
+<div class="section-title"><h2>What happens next</h2></div>
+
+<div class="card">
+    <ol class="steps">
+        <li><strong>You report.</strong> Your details and photos go to disaster response teams.</li>
+        <li><strong>Teams search.</strong> Agents compare your photos and, if needed, DNA with people found at shelters and hospitals.</li>
+        <li><strong>An officer verifies.</strong> Every possible match is checked by a trained officer, never by the computer alone.</li>
+        <li><strong>We contact you.</strong> You get a notification and can follow every step under Track Case.</li>
+    </ol>
+</div>
+{% endblock %}

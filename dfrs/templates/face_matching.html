@@ -1,0 +1,248 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Facial Matching - DFRS{% endblock %}
+{% block page_title %}Facial Matching{% endblock %}
+
+{% block content %}
+    <main class="dashboard-container">
+
+        <section class="dashboard-card">
+
+            <h2>Facial Recognition</h2>
+
+            <p>
+                Select a missing person and a found person
+                to compare their photographs.
+            </p>
+
+            <p class="required-note">
+                Facial recognition results are potential matches
+                and must be reviewed by authorized personnel.
+                Only persons with at least one uploaded photograph
+                appear in these lists.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('compare_person_faces') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+
+                    <label for="missing_person_id">
+                        Missing Person
+                    </label>
+
+                    <select
+                        id="missing_person_id"
+                        name="missing_person_id"
+                        required>
+
+                        <option value="">
+                            Select missing person
+                        </option>
+
+                        {% for person in missing_persons %}
+
+                            {% set photo_count = person.photos|length if person.photos else (1 if person.photo_filename else 0) %}
+
+                            <option value="{{ person.id }}"
+                                    data-photos='[
+                                        {%- if person.photos -%}
+                                            {%- for p in person.photos -%}
+                                                {"url": "{{ url_for('uploaded_person_photo', filename=p.photo_filename) }}", "primary": {{ 'true' if p.is_primary else 'false' }}}{{ "," if not loop.last }}
+                                            {%- endfor -%}
+                                        {%- elif person.photo_filename -%}
+                                            {"url": "{{ url_for('uploaded_person_photo', filename=person.photo_filename) }}", "primary": true}
+                                        {%- endif -%}
+                                    ]'>
+                                {{ person.full_name }}{% if photo_count > 1 %} ({{ photo_count }} photos){% endif %}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <div id="missing-preview" class="selection-preview">
+                        <span class="placeholder">
+                            No person selected
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="found_person_id">
+                        Found Person
+                    </label>
+
+                    <select
+                        id="found_person_id"
+                        name="found_person_id"
+                        required>
+
+                        <option value="">
+                            Select found person
+                        </option>
+
+                        {% for person in found_persons %}
+
+                            {% set photo_count = person.photos|length if person.photos else (1 if person.photo_filename else 0) %}
+
+                            <option value="{{ person.id }}"
+                                    data-photos='[
+                                        {%- if person.photos -%}
+                                            {%- for p in person.photos -%}
+                                                {"url": "{{ url_for('uploaded_person_photo', filename=p.photo_filename) }}", "primary": {{ 'true' if p.is_primary else 'false' }}}{{ "," if not loop.last }}
+                                            {%- endfor -%}
+                                        {%- elif person.photo_filename -%}
+                                            {"url": "{{ url_for('uploaded_person_photo', filename=person.photo_filename) }}", "primary": true}
+                                        {%- endif -%}
+                                    ]'>
+                                {{ person.full_name }}{% if photo_count > 1 %} ({{ photo_count }} photos){% endif %}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <div id="found-preview" class="selection-preview">
+                        <span class="placeholder">
+                            No person selected
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit" class="btn btn-primary">
+                        Compare Faces
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <section class="dashboard-card" style="margin-top:24px;">
+
+            <h2>Automatic Face Search</h2>
+
+            <p>
+                Pick one person and the face model compares their photos
+                with every person on the other list, then ranks the most
+                similar faces. Use this when you do not know who to compare.
+            </p>
+
+            <form method="GET" action="{{ url_for('face_search') }}">
+                <div class="form-group">
+                    <label for="search_missing_person_id">
+                        Find found persons who look like this missing person
+                    </label>
+                    <select id="search_missing_person_id" name="missing_person_id" required>
+                        <option value="">Select missing person</option>
+                        {% for person in missing_persons %}
+                            <option value="{{ person.id }}">{{ person.full_name }} (ID {{ person.id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Search Found Persons</button>
+                </div>
+            </form>
+
+            <form method="GET" action="{{ url_for('face_search') }}" style="margin-top:20px;">
+                <div class="form-group">
+                    <label for="search_found_person_id">
+                        Find missing persons who look like this found person
+                    </label>
+                    <select id="search_found_person_id" name="found_person_id" required>
+                        <option value="">Select found person</option>
+                        {% for person in found_persons %}
+                            <option value="{{ person.id }}">{{ person.full_name }} (ID {{ person.id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Search Missing Persons</button>
+                </div>
+            </form>
+
+        </section>
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        function bindPreview(selectId, previewId) {
+
+            const select  = document.getElementById(selectId);
+            const preview = document.getElementById(previewId);
+
+            function render() {
+                preview.innerHTML = '';
+
+                const opt = select.selectedOptions[0];
+
+                if (!opt || !opt.value) {
+                    preview.innerHTML =
+                        '<span class="placeholder">No person selected</span>';
+                    return;
+                }
+
+                let photos = [];
+                try {
+                    photos = JSON.parse(opt.dataset.photos || '[]');
+                } catch (e) {
+                    photos = [];
+                }
+
+                if (!photos.length) {
+                    preview.innerHTML =
+                        '<span class="placeholder">No photos available</span>';
+                    return;
+                }
+
+                if (photos.length === 1) {
+                    const img = document.createElement('img');
+                    img.src = photos[0].url;
+                    img.alt = 'Photo';
+                    if (photos[0].primary) img.className = 'primary';
+                    preview.appendChild(img);
+                    return;
+                }
+
+                const strip = document.createElement('div');
+                strip.className = 'strip';
+
+                photos.forEach(p => {
+                    const img = document.createElement('img');
+                    img.src = p.url;
+                    img.alt = 'Photo';
+                    if (p.primary) img.className = 'primary';
+                    strip.appendChild(img);
+                });
+
+                preview.appendChild(strip);
+            }
+
+            select.addEventListener('change', render);
+        }
+
+        bindPreview('missing_person_id', 'missing-preview');
+        bindPreview('found_person_id',   'found-preview');
+    });
+    </script>
+{% endblock %}

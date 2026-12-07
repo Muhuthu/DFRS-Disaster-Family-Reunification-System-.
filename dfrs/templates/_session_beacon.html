@@ -1,0 +1,89 @@
+{% if session.get("user_id") %}
+
+<meta name="dfrs-authenticated" content="1">
+<meta name="dfrs-csrf" content="{{ csrf_token() }}">
+
+<script>
+(function () {
+    const meta = document.querySelector('meta[name="dfrs-authenticated"]');
+    if (!meta || meta.content !== "1") return;
+
+    const csrfMeta = document.querySelector('meta[name="dfrs-csrf"]');
+    const csrfToken = csrfMeta ? csrfMeta.content : "";
+
+    let leaving = false;
+    let hideTimer = null;
+
+    // True while the user is moving to another page of DFRS
+    // (link click or form submission). The beacon must not fire then,
+    // otherwise it races the next request and clears the session.
+    let internalNavigation = false;
+
+    function sendLeaveBeacon() {
+        if (leaving || internalNavigation) return;
+        leaving = true;
+
+        const data = new FormData();
+        data.append("csrf_token", csrfToken);
+        navigator.sendBeacon("/session/leave", data);
+    }
+
+    function isSameOrigin(url) {
+        try {
+            return new URL(url, window.location.href).origin === window.location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // 1. Clicks on links inside the app (same tab only).
+    document.addEventListener("click", function (e) {
+        const link = e.target.closest("a");
+        if (!link || !link.href) return;
+
+        const opensElsewhere =
+            link.target === "_blank" ||
+            e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1;
+
+        if (!opensElsewhere && isSameOrigin(link.href)) {
+            internalNavigation = true;
+        }
+    }, true);
+
+    // 2. Form submissions inside the app (this was the missing case:
+    //    submitting a form used to log the user out).
+    document.addEventListener("submit", function (e) {
+        const form = e.target;
+        const action = form.getAttribute("action") || window.location.href;
+        if (isSameOrigin(action)) {
+            internalNavigation = true;
+        }
+    }, true);
+
+    // 3. If the navigation was cancelled (e.g. form validation failed,
+    //    or a confirm() was declined), reset the flag when the page
+    //    becomes interactive again.
+    window.addEventListener("pageshow", function () {
+        internalNavigation = false;
+        leaving = false;
+    });
+
+    // 4. Real exit: tab closed or user went to another website.
+    window.addEventListener("pagehide", function () {
+        sendLeaveBeacon();
+    });
+
+    // 5. Tab hidden for 2 minutes -> log out.
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") {
+            if (internalNavigation) return;
+            hideTimer = setTimeout(sendLeaveBeacon, 120000);
+        } else if (hideTimer) {
+            clearTimeout(hideTimer);
+            hideTimer = null;
+        }
+    });
+})();
+</script>
+
+{% endif %}

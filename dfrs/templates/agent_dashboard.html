@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Response Agent Dashboard | DFRS{% endblock %}
+{% block page_title %}Response Agent Dashboard{% endblock %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <span class="eyebrow">Disaster response agent</span>
+        <h1>Welcome, {{ session["user_name"] }}</h1>
+        <p>Register found persons, run facial and DNA identification, and manage reunification cases.</p>
+    </div>
+    <a href="{{ url_for('report_found') }}" class="btn btn-light">
+        {{ icon("user-plus", 18) }} Report found person
+    </a>
+</section>
+
+<div class="section-title"><h2>Persons</h2></div>
+<div class="tiles">
+    <a href="{{ url_for('found_persons') }}" class="tile">
+        <span class="tile-icon">{{ icon("users", 22) }}</span>
+        <span><h3>Found Persons</h3><p>Register and manage persons found during response operations.</p></span>
+    </a>
+    <a href="{{ url_for('search_persons') }}" class="tile">
+        <span class="tile-icon navy">{{ icon("search", 22) }}</span>
+        <span><h3>Search Persons</h3><p>Search missing and found-person records.</p></span>
+    </a>
+</div>
+
+<div class="section-title"><h2>Identification</h2></div>
+<div class="tiles">
+    <a href="{{ url_for('face_matching') }}" class="tile">
+        <span class="tile-icon">{{ icon("scan-face", 22) }}</span>
+        <span><h3>Facial Identification</h3><p>Compare photographs or run an automatic face search.</p></span>
+    </a>
+    <a href="{{ url_for('dna_records') }}" class="tile">
+        <span class="tile-icon green">{{ icon("dna", 22) }}</span>
+        <span><h3>DNA Records</h3><p>Register STR profiles for missing and found persons.</p></span>
+    </a>
+    <a href="{{ url_for('dna_matching') }}" class="tile">
+        <span class="tile-icon green">{{ icon("flask", 22) }}</span>
+        <span><h3>DNA Matching</h3><p>Compare DNA profiles: same person or parent/child.</p></span>
+    </a>
+    <a href="{{ url_for('match_verification') }}" class="tile">
+        <span class="tile-icon amber">{{ icon("clipboard-check", 22) }}</span>
+        <span><h3>Match Verification</h3><p>Review facial recognition results and record decisions.</p></span>
+    </a>
+    <a href="{{ url_for('combined_identification') }}" class="tile">
+        <span class="tile-icon navy">{{ icon("merge", 22) }}</span>
+        <span><h3>Combined Identification</h3><p>Review facial and DNA evidence together for one pair.</p></span>
+    </a>
+</div>
+
+<div class="section-title"><h2>Reunification</h2></div>
+<div class="tiles">
+    <a href="{{ url_for('reunification_cases') }}" class="tile">
+        <span class="tile-icon">{{ icon("folder", 22) }}</span>
+        <span><h3>Reunification Cases</h3><p>Manage cases and track the reunification process.</p></span>
+    </a>
+    <a href="{{ url_for('notifications') }}" class="tile">
+        <span class="tile-icon amber">{{ icon("bell", 22) }}</span>
+        <span><h3>Notifications</h3><p>Important system and reunification updates.</p></span>
+    </a>
+</div>
+{% endblock %}

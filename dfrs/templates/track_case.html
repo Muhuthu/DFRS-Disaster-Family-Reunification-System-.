@@ -1,0 +1,421 @@
+{% extends "layouts/family.html" %}
+
+{% block title %}Track Case Progress - DFRS{% endblock %}
+{% block page_title %}Track Case Progress{% endblock %}
+
+{% block head %}
+<style>
+        /* --- Photo comparison row --- */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin: 16px 0 8px;
+        }
+
+        @media (max-width: 720px) {
+            .compare-grid { grid-template-columns: 1fr; }
+        }
+
+        .compare-panel {
+            background: #f8f9fb;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .compare-panel h3 {
+            margin-top: 0;
+            color: #335;
+            font-size: 1rem;
+        }
+
+        .primary-photo {
+            display: block;
+            width: 100%;
+            max-width: 200px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin: 0 auto 8px;
+        }
+
+        .no-photo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 200px;
+            height: 200px;
+            background: #eee;
+            color: #999;
+            border-radius: 8px;
+            margin: 0 auto 8px;
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+
+        .photo-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .photo-strip a { display: block; line-height: 0; }
+
+        .photo-strip img {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            transition: transform 0.15s ease;
+        }
+
+        .photo-strip img:hover { transform: scale(1.08); }
+        .photo-strip img.primary { box-shadow: 0 0 0 2px #2c7; }
+
+        /* --- Status badges --- */
+        .status-pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .status-pill.pending              { background: #e5e7eb; color: #374151; }
+        .status-pill.confirmed            { background: #d4edda; color: #155724; }
+        .status-pill.rejected             { background: #f8d7da; color: #721c24; }
+        .status-pill.further_investigation{ background: #cce5ff; color: #004085; }
+        .status-pill.verification         { background: #cce5ff; color: #004085; }
+        .status-pill.approved             { background: #d4edda; color: #155724; }
+        .status-pill.contacting_family    { background: #fff3cd; color: #856404; }
+        .status-pill.reunited             { background: #d4edda; color: #155724; }
+        .status-pill.closed               { background: #e5e7eb; color: #374151; }
+
+        /* --- Timeline --- */
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 24px 0 8px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #d0d5dd;
+            z-index: 0;
+        }
+
+        .timeline-step {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            flex: 1;
+        }
+
+        .timeline-step .dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #d0d5dd;
+            margin: 0 auto 6px;
+            border: 3px solid #fff;
+            box-shadow: 0 0 0 1px #d0d5dd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .timeline-step.done .dot {
+            background: #2c7;
+            box-shadow: 0 0 0 1px #2c7;
+        }
+
+        .timeline-step.current .dot {
+            background: #f5a623;
+            box-shadow: 0 0 0 1px #f5a623;
+            animation: pulse 1.6s infinite;
+        }
+
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 1px #f5a623, 0 0 0 0 rgba(245,166,35,0.6); }
+            70%  { box-shadow: 0 0 0 1px #f5a623, 0 0 0 8px rgba(245,166,35,0); }
+            100% { box-shadow: 0 0 0 1px #f5a623, 0 0 0 0 rgba(245,166,35,0); }
+        }
+
+        .timeline-step .step-label {
+            font-size: 0.8rem;
+            color: #555;
+        }
+
+        .timeline-step.done .step-label,
+        .timeline-step.current .step-label {
+            color: #222;
+            font-weight: 600;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+
+        <div class="dashboard-header">
+            <span>DFRS FAMILY PORTAL</span>
+            <h1>Track Case Progress</h1>
+            <p>View the status of the identification and reunification process for your missing persons.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if case_data %}
+
+            {% for item in case_data %}
+
+            {% set reunif_status = item.case.reunification_status %}
+            {% set ident_status = item.case.identification_status %}
+
+            {# Determine which timeline step is "current" #}
+            {% if ident_status == 'rejected' %}
+                {% set current_step = 'rejected' %}
+            {% elif reunif_status == 'closed' %}
+                {% set current_step = 'closed' %}
+            {% elif reunif_status == 'reunited' %}
+                {% set current_step = 'reunited' %}
+            {% elif reunif_status == 'contacting_family' %}
+                {% set current_step = 'contacting' %}
+            {% elif reunif_status == 'approved' %}
+                {% set current_step = 'approved' %}
+            {% elif reunif_status == 'verification' or ident_status == 'further_investigation' %}
+                {% set current_step = 'verification' %}
+            {% elif ident_status == 'confirmed' %}
+                {% set current_step = 'confirmed' %}
+            {% else %}
+                {% set current_step = 'pending' %}
+            {% endif %}
+
+            <div class="management-card" style="margin-bottom: 24px;">
+
+                <h2>Case ID: DFRS-CASE-{{ "%05d"|format(item.case.id) }}</h2>
+
+                {# -------------------------------------------------- #}
+                {# Photo comparison                                    #}
+                {# -------------------------------------------------- #}
+                <div class="compare-grid">
+
+                    <!-- Missing Person -->
+                    <div class="compare-panel">
+                        <h3>Your Reported Missing Person</h3>
+                        <p style="margin: 4px 0 8px;">
+                            <strong>{{ item.missing_person.full_name }}</strong>
+                        </p>
+
+                        {% if item.missing_person.photo_filename %}
+                            <img
+                                class="primary-photo"
+                                src="{{ url_for('uploaded_person_photo',
+                                                 filename=item.missing_person.photo_filename) }}"
+                                alt="Photo of {{ item.missing_person.full_name }}"
+                            >
+                        {% elif item.missing_person.photos and item.missing_person.photos[0] %}
+                            <img
+                                class="primary-photo"
+                                src="{{ url_for('uploaded_person_photo',
+                                                 filename=item.missing_person.photos[0].photo_filename) }}"
+                                alt="Photo of {{ item.missing_person.full_name }}"
+                            >
+                        {% else %}
+                            <div class="no-photo">No photo available</div>
+                        {% endif %}
+
+                        {% if item.missing_person.photos and item.missing_person.photos|length > 1 %}
+                            <div class="photo-strip">
+                                {% for photo in item.missing_person.photos %}
+                                    <a href="{{ url_for('uploaded_person_photo',
+                                                        filename=photo.photo_filename) }}"
+                                       target="_blank"
+                                       title="Open full-size">
+                                        <img
+                                            src="{{ url_for('uploaded_person_photo',
+                                                             filename=photo.photo_filename) }}"
+                                            alt="Photo {{ loop.index }}"
+                                            class="{% if photo.is_primary %}primary{% endif %}"
+                                        >
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Found Person -->
+                    <div class="compare-panel">
+                        <h3>Person Found</h3>
+                        <p style="margin: 4px 0 8px;">
+                            <strong>{{ item.found_person.full_name }}</strong>
+                        </p>
+
+                        {% if item.found_person.photo_filename %}
+                            <img
+                                class="primary-photo"
+                                src="{{ url_for('uploaded_person_photo',
+                                                 filename=item.found_person.photo_filename) }}"
+                                alt="Photo of {{ item.found_person.full_name }}"
+                            >
+                        {% else %}
+                            <div class="no-photo">No photo available</div>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+                <hr style="margin: 20px 0; border: 1px solid #e5e7eb;">
+
+                {# -------------------------------------------------- #}
+                {# Location summary                                    #}
+                {# -------------------------------------------------- #}
+                <div style="display: flex; gap: 40px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <div>
+                        <p><strong>Last Seen:</strong>
+                            {{ item.missing_person.last_seen_location or 'Not provided' }}
+                        </p>
+                    </div>
+                    <div>
+                        <p><strong>Found Location:</strong>
+                            {{ item.found_person.location_found or 'Not provided' }}
+                        </p>
+                    </div>
+                </div>
+
+                {# -------------------------------------------------- #}
+                {# Timeline                                             #}
+                {# -------------------------------------------------- #}
+                <h3>Case Progress</h3>
+
+                {% set step_order = ['pending', 'confirmed', 'verification', 'approved', 'contacting', 'reunited', 'closed'] %}
+                {% set current_idx = step_order.index(current_step)
+                                     if current_step in step_order else -1 %}
+
+                <div class="timeline">
+                    {% for step_key, step_label in [
+                        ('pending',     'Reported'),
+                        ('confirmed',   'Identified'),
+                        ('verification','Verifying'),
+                        ('approved',    'Approved'),
+                        ('contacting',  'Contacting'),
+                        ('reunited',    'Reunited')
+                    ] %}
+
+                        {% set step_idx = step_order.index(step_key) %}
+                        {% set state = 'done' if step_idx < current_idx
+                                       else ('current' if step_idx == current_idx
+                                       else '') %}
+
+                        <div class="timeline-step {{ state }}">
+                            <div class="dot">
+                                {% if state == 'done' %}✓{% endif %}
+                            </div>
+                            <div class="step-label">{{ step_label }}</div>
+                        </div>
+
+                    {% endfor %}
+                </div>
+
+                {# -------------------------------------------------- #}
+                {# Status details                                       #}
+                {# -------------------------------------------------- #}
+                <h3 style="margin-top: 24px;">Status Details</h3>
+
+                <p>
+                    <strong>Identification Status:</strong>
+                    <span class="status-pill {{ ident_status }}">
+                        {{ ident_status | replace("_", " ") | title }}
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Reunification Status:</strong>
+                    <span class="status-pill {{ reunif_status }}">
+                        {{ reunif_status | replace("_", " ") | title }}
+                    </span>
+                </p>
+
+                {% if reunif_status == 'reunited' %}
+                    <div class="flash success" style="margin-top: 15px;">
+                        <strong>Great news!</strong> The DFRS team has marked this case as reunited.
+                    </div>
+                {% elif reunif_status == 'contacting_family' %}
+                    <div class="flash success" style="margin-top: 15px;">
+                        <strong>Action Required:</strong> DFRS agents are trying to contact you. Please keep your phone lines open.
+                    </div>
+                {% elif ident_status == 'confirmed' %}
+                    <div class="flash success" style="margin-top: 15px;">
+                        <strong>Identification Confirmed.</strong> The DFRS team has confirmed the identity of the found person. Reunification arrangements are in progress.
+                    </div>
+                {% elif ident_status == 'further_investigation' %}
+                    <div class="flash" style="margin-top: 15px; background: #cce5ff; color: #004085;">
+                        <strong>Further Investigation Required.</strong> Additional verification is ongoing before a final decision can be made.
+                    </div>
+                {% elif ident_status == 'rejected' %}
+                    <div class="flash error" style="margin-top: 15px;">
+                        <strong>Identification Not Matched.</strong> The potential match was reviewed and did not match your reported person. The search continues.
+                    </div>
+                {% endif %}
+
+                {% if item.case.notes %}
+                    <p style="margin-top: 15px;">
+                        <strong>Agent Notes:</strong><br>
+                        <em>{{ item.case.notes }}</em>
+                    </p>
+                {% endif %}
+
+                {% if item.case.confirmed_at %}
+                    <p style="margin-top: 10px; color: #666; font-size: 0.85rem;">
+                        <strong>Confirmed on:</strong>
+                        {{ item.case.confirmed_at.strftime('%Y-%m-%d %H:%M') }}
+                    </p>
+                {% endif %}
+
+                {% if item.case.reunited_at %}
+                    <p style="color: #666; font-size: 0.85rem;">
+                        <strong>Reunited on:</strong>
+                        {{ item.case.reunited_at.strftime('%Y-%m-%d %H:%M') }}
+                    </p>
+                {% endif %}
+
+            </div>
+            {% endfor %}
+
+        {% else %}
+            <div class="management-card">
+                <h2>No Active Cases</h2>
+                <p>None of your missing person reports have reached the active reunification stage yet. </p>
+                <p>Once a potential match is found by our agents and identification is confirmed, your case progress will appear here.</p>
+            </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <a href="{{ url_for('family_dashboard') }}" class="btn">Back to Dashboard</a>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

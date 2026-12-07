@@ -1,0 +1,58 @@
+{% extends "layouts/base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block body_class %}layout-public{% endblock %}
+
+{% block body %}
+<header class="pub-header">
+    <div class="pub-header-inner">
+        <a href="{{ url_for('home') }}" class="brand brand-dark">
+            <span class="brand-mark">{{ icon("shield", 20) }}</span>
+            <span>DFRS</span>
+        </a>
+
+        <button type="button" class="icon-btn pub-menu-toggle" data-toggle="pub-nav" aria-label="Open menu" aria-expanded="false">
+            {{ icon("menu", 22) }}
+        </button>
+
+        <nav class="pub-nav" id="pub-nav">
+            {% set ep = request.endpoint %}
+            <a href="{{ url_for('home') }}" class="{{ 'active' if ep == 'home' }}">Home</a>
+            <a href="{{ url_for('about') }}" class="{{ 'active' if ep == 'about' }}">About</a>
+            <a href="{{ url_for('services') }}" class="{{ 'active' if ep == 'services' }}">Services</a>
+            <a href="{{ url_for('contact') }}" class="{{ 'active' if ep == 'contact' }}">Contact</a>
+            {% if session.get("user_id") %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-sm">My Dashboard</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="{{ 'active' if ep == 'login' }}">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Register</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+{% include "_flash_messages.html" %}
+
+<main class="pub-main">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="pub-footer">
+    <div class="pub-footer-inner">
+        <div>
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">{{ icon("shield", 18) }}</span>
+                <span>DFRS</span>
+            </a>
+            <p>Disaster Family Reunification System. Helping families find their loved ones after a disaster.</p>
+        </div>
+        <div class="pub-footer-links">
+            <a href="{{ url_for('about') }}">About</a>
+            <a href="{{ url_for('services') }}">Services</a>
+            <a href="{{ url_for('contact') }}">Contact</a>
+            <a href="{{ url_for('login') }}">Login</a>
+        </div>
+    </div>
+    <p class="pub-footer-copy">&copy; 2026 DFRS. All rights reserved.</p>
+</footer>
+{% endblock %}

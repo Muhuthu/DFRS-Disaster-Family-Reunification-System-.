@@ -1,0 +1,118 @@
+{% extends "layouts/family.html" if session.get("user_role") == "family_member" else "layouts/app.html" %}
+
+{% block title %}Notifications - DFRS{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+    <div class="container">
+
+        <h1>Notifications</h1>
+
+        <p>
+            Important updates about missing persons,
+            identification and reunification cases.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        {% if notifications %}
+
+            {% for notification in notifications %}
+
+                <div class="dashboard-card">
+
+                    <h3>
+                        {{ notification.title }}
+                    </h3>
+
+                    <p>
+                        {{ notification.message }}
+                    </p>
+
+                    <p>
+                        <strong>Type:</strong>
+                        {{ notification.notification_type }}
+                    </p>
+
+                    <p>
+                        <strong>Date:</strong>
+                        {{ notification.created_at }}
+                    </p>
+
+                    {% if notification.is_read %}
+
+                        <p>
+                            <strong>Status:</strong>
+                            Read
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            <strong>Status:</strong>
+                            Unread
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'mark_notification_read',
+                                notification_id=notification.id
+                            ) }}"
+                        >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                            <button
+                                type="submit"
+                                class="dashboard-button"
+                            >
+                                Mark as Read
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="dashboard-card">
+
+                <h3>No Notifications</h3>
+
+                <p>
+                    You currently have no notifications.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <br>
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="dashboard-button"
+        >
+            Back to Dashboard
+        </a>
+
+    </div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Disaster Events | DFRS{% endblock %}
+{% block page_title %}Disaster Events{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>ADMINISTRATION</span>
+
+            <h1>Disaster Event Management</h1>
+
+            <p>
+                Register and manage disaster events within DFRS.
+            </p>
+
+        </div>
+
+        <!-- Register Disaster -->
+
+        <div class="management-card">
+
+            <h2>Register New Disaster Event</h2>
+
+            <form method="POST"
+                  action="{{ url_for('admin_disasters') }}"
+                  class="agency-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+
+                    <label for="event_name">
+                        Disaster Event Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="event_name"
+                        name="event_name"
+                        placeholder="e.g. Nairobi Floods 2026"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="location">
+                        Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        placeholder="Enter disaster location"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="description">
+                        Description
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="5"
+                        placeholder="Describe the disaster event"
+                    ></textarea>
+
+                </div>
+
+                <button type="submit"
+                        class="nav-button">
+
+                    Register Disaster Event
+
+                </button>
+
+            </form>
+
+        </div>
+
+        <!-- Registered Disasters -->
+
+        <div class="management-card">
+
+            <h2>Registered Disaster Events</h2>
+
+            <div class="users-table-container">
+
+                <table class="users-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>ID</th>
+
+                            <th>Event Name</th>
+
+                            <th>Location</th>
+
+                            <th>Description</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for disaster in disasters %}
+
+                        <tr>
+
+                            <td>
+                                {{ disaster.id }}
+                            </td>
+
+                            <td>
+                                {{ disaster.event_name }}
+                            </td>
+
+                            <td>
+                                {{ disaster.location or "Not specified" }}
+                            </td>
+
+                            <td>
+                                {{ disaster.description or "No description" }}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="4">
+                                No disaster events have been registered yet.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

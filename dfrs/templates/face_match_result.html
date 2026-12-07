@@ -1,0 +1,230 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Facial Match Result - DFRS{% endblock %}
+{% block page_title %}Facial Match Result{% endblock %}
+
+{% block content %}
+    <main class="dashboard-container">
+
+        <section class="dashboard-card">
+
+            <h2>Facial Comparison Result</h2>
+
+            <p>
+                The system has compared the photographs
+                selected by the authorized agent.
+            </p>
+
+            <!-- ============================================ -->
+            <!-- Side-by-side photo comparison               -->
+            <!-- ============================================ -->
+
+            <div class="compare-grid">
+
+                <!-- Missing Person -->
+                <div class="compare-panel">
+
+                    <h3>Missing Person</h3>
+
+                    <p>
+                        <strong>Name:</strong>
+                        {{ missing_person.full_name }}
+                    </p>
+
+                    {# Primary photo #}
+                    {% if result.best_pair %}
+                        <img
+                            class="primary-photo"
+                            src="{{ url_for('uploaded_person_photo',
+                                             filename=result.best_pair[0]) }}"
+                            alt="Best-matching photo of {{ missing_person.full_name }}"
+                        >
+                    {% elif missing_person.photos and missing_person.photos[0] %}
+                        <img
+                            class="primary-photo"
+                            src="{{ url_for('uploaded_person_photo',
+                                             filename=missing_person.photos[0].photo_filename) }}"
+                            alt="Primary photo of {{ missing_person.full_name }}"
+                        >
+                    {% else %}
+                        <div class="no-photo-box">No photo available</div>
+                    {% endif %}
+
+                    {# All photos strip #}
+                    {% if missing_person.photos and missing_person.photos|length > 1 %}
+                        <p style="text-align:center;color:#666;font-size:0.85rem;">
+                            All uploaded photos:
+                        </p>
+                        <div class="photo-strip">
+                            {% for photo in missing_person.photos %}
+                                <a href="{{ url_for('uploaded_person_photo',
+                                                    filename=photo.photo_filename) }}"
+                                   target="_blank"
+                                   title="Open full-size">
+                                    <img
+                                        src="{{ url_for('uploaded_person_photo',
+                                                         filename=photo.photo_filename) }}"
+                                        alt="Photo {{ loop.index }}"
+                                        class="{% if photo.photo_filename == result.best_pair[0] %}best-pair{% elif photo.is_primary %}primary{% endif %}"
+                                    >
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+                <!-- Found Person -->
+                <div class="compare-panel">
+
+                    <h3>Found Person</h3>
+
+                    <p>
+                        <strong>Name:</strong>
+                        {{ found_person.full_name }}
+                    </p>
+
+                    {% if found_person.photo_filename %}
+                        <img
+                            class="primary-photo"
+                            src="{{ url_for('uploaded_person_photo',
+                                             filename=found_person.photo_filename) }}"
+                            alt="Photo of {{ found_person.full_name }}"
+                        >
+                    {% else %}
+                        <div class="no-photo-box">No photo available</div>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- ============================================ -->
+            <!-- Face model result                            -->
+            <!-- ============================================ -->
+
+            {% for warning in warnings %}
+                <div class="warning-box">{{ warning }}</div>
+            {% endfor %}
+
+            <div class="result-banner band-{{ result.band }}">
+                <h3>{{ result.band_label }}</h3>
+                <p>
+                    Best of {{ result.pairs_compared }} photo pair(s) compared.
+                    The closest pair is highlighted in orange above.
+                </p>
+            </div>
+
+            <h3>Comparison Metrics</h3>
+
+            <p>
+                <span class="metric-pill">
+                    Facial distance: {{ "%.4f"|format(result.distance) }}
+                </span>
+                <span class="metric-pill">
+                    Match confidence: {{ "%.1f"|format(result.similarity) }}%
+                </span>
+                <span class="band-badge band-{{ result.band }}">
+                    {{ result.band_label }}
+                </span>
+            </p>
+
+            {% set sim = result.similarity|float %}
+            {% if result.band in ["strong", "probable"] %}
+                {% set cls = "high" %}
+            {% elif result.band == "possible" %}
+                {% set cls = "medium" %}
+            {% else %}
+                {% set cls = "low" %}
+            {% endif %}
+
+            <div class="similarity-bar">
+                <div class="fill {{ cls }}"
+                     style="width: {{ '%.1f'|format(sim) }}%;"></div>
+                <span class="label">{{ "%.1f"|format(sim) }}%</span>
+            </div>
+
+            {% if result.pairs_compared > 1 %}
+            <details>
+                <summary>All photo pairs ({{ result.pairs_compared }})</summary>
+                <table class="table">
+                    <thead>
+                        <tr><th>Missing person photo</th><th>Found person photo</th><th>Distance</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for a, b, d in result.all_pairs %}
+                        <tr>
+                            <td><img class="thumb" src="{{ url_for('uploaded_person_photo', filename=a) }}" alt=""></td>
+                            <td><img class="thumb" src="{{ url_for('uploaded_person_photo', filename=b) }}" alt=""></td>
+                            <td>{{ "%.4f"|format(d) }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+            {% endif %}
+
+            <p class="required-note" style="font-size:0.85rem;">
+                How to read this: the face model turns each face into
+                128 numbers and measures the distance between them.
+                Distance &le; {{ thresholds.strong }} = strong match,
+                &le; {{ thresholds.probable }} = probable,
+                &le; {{ thresholds.possible }} = possible (needs other evidence),
+                above {{ thresholds.possible }} = unlikely.
+            </p>
+
+            <!-- ============================================ -->
+            <!-- Warning                                     -->
+            <!-- ============================================ -->
+
+            <div class="required-note">
+
+                <strong>Important:</strong>
+
+                <p>
+                    This result is a potential facial match only.
+                    It must not be treated as automatic confirmation
+                    of identity. An authorized disaster-response
+                    officer must review the available evidence and
+                    verify the identity before taking further action.
+                </p>
+
+            </div>
+
+            <!-- ============================================ -->
+            <!-- Actions                                     -->
+            <!-- ============================================ -->
+
+            <div class="form-actions">
+
+                <a href="{{ url_for('face_matching') }}"
+                   class="btn btn-secondary">
+
+                    Compare Another Pair
+
+                </a>
+
+                {% if match_record %}
+                    <a href="{{ url_for('identification_review',
+                                        missing_person_id=missing_person.id,
+                                        found_person_id=found_person.id) }}"
+                       class="btn btn-primary">
+
+                        Go to Identification Review
+
+                    </a>
+                {% endif %}
+
+                <a href="{{ url_for('dashboard') }}"
+                   class="btn btn-secondary">
+
+                    Return to Dashboard
+
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+{% endblock %}

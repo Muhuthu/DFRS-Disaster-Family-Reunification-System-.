@@ -1,0 +1,63 @@
+{# "Install DFRS" popup for the family portal (see static/js/dfrs.js). #}
+{% from "_icons.html" import icon %}
+<div class="pwa-sheet" id="pwa-sheet" role="dialog" aria-modal="true" aria-labelledby="pwa-title" hidden>
+    <div class="pwa-sheet-backdrop" data-pwa-dismiss></div>
+
+    <div class="pwa-sheet-card">
+        <button type="button" class="icon-btn pwa-close" data-pwa-dismiss aria-label="Close">
+            {{ icon("x", 20) }}
+        </button>
+
+        <div class="pwa-app-row">
+            <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="64" height="64" class="pwa-app-icon">
+            <div>
+                <h2 id="pwa-title">Install the DFRS app</h2>
+                <p class="muted">Family Reunification &middot; Free</p>
+            </div>
+        </div>
+
+        <ul class="pwa-benefits">
+            <li>{{ icon("check-circle", 18) }} Open your case in one tap from your home screen</li>
+            <li>{{ icon("check-circle", 18) }} Full-screen app, no browser bars</li>
+            <li>{{ icon("check-circle", 18) }} Quick access to case updates and notifications</li>
+        </ul>
+
+        {# One-tap install (Chrome / Edge / Samsung Internet when available) #}
+        <div class="pwa-step" data-pwa-mode="prompt">
+            <button type="button" class="btn btn-primary btn-block" id="pwa-install-btn">
+                {{ icon("download", 18) }} Install app
+            </button>
+        </div>
+
+        {# iPhone / iPad (Safari) #}
+        <div class="pwa-step" data-pwa-mode="ios" hidden>
+            <ol class="pwa-howto">
+                <li>Tap the <strong>Share</strong> button {{ icon("share", 18) }} at the bottom of Safari.</li>
+                <li>Scroll and tap <strong>Add to Home Screen</strong> {{ icon("plus-square", 18) }}.</li>
+                <li>Tap <strong>Add</strong>. DFRS will appear on your home screen.</li>
+            </ol>
+        </div>
+
+        {# Android / other browsers without the one-tap prompt #}
+        <div class="pwa-step" data-pwa-mode="android" hidden>
+            <ol class="pwa-howto">
+                <li>Tap the browser menu {{ icon("more-vertical", 18) }} (top right).</li>
+                <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                <li>Tap <strong>Install</strong>. DFRS will appear with your other apps.</li>
+            </ol>
+        </div>
+
+        {# Desktop without the one-tap prompt #}
+        <div class="pwa-step" data-pwa-mode="desktop" hidden>
+            <ol class="pwa-howto">
+                <li>Click the install icon {{ icon("download", 18) }} at the right of the address bar,
+                    or open the browser menu and choose <strong>Install DFRS</strong>.</li>
+                <li>Click <strong>Install</strong>. DFRS opens in its own window.</li>
+            </ol>
+        </div>
+
+        <button type="button" class="btn btn-link btn-block" data-pwa-dismiss data-pwa-later>
+            Not now
+        </button>
+    </div>
+</div>

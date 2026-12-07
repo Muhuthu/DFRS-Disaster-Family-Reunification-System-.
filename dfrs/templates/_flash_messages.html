@@ -1,0 +1,14 @@
+{# Shared flash messages, shown as toasts (top-right on desktop, top on phones). #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-toasts" role="status" aria-live="polite">
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="flash-close" aria-label="Dismiss"
+                        onclick="this.parentElement.remove()">&times;</button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}

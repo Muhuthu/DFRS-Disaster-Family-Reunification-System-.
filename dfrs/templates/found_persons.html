@@ -1,0 +1,254 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Found Persons - DFRS{% endblock %}
+{% block page_title %}Found Persons{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header" id="found">
+
+            <span>DFRS CASE MANAGEMENT</span>
+
+            <h1>Found Persons</h1>
+
+            <p>
+                View and manage persons registered as found
+                during disaster response operations.
+            </p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        <div class="management-card">
+
+            <a href="{{ url_for('report_found') }}"
+               class="dashboard-button">
+
+                + Register Found Person
+
+            </a>
+
+        </div>
+
+        {% if persons %}
+
+        <div class="users-table-container">
+
+            <table class="users-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Case ID</th>
+
+                        <th>Full Name</th>
+
+                        <th>Gender</th>
+
+                        <th>Estimated Age</th>
+
+                        <th>Date Found</th>
+
+                        <th>Location Found</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for person in persons %}
+
+                    <tr>
+
+                        <td>
+                            DFRS-FOUND-{{ "%05d"|format(person.id) }}
+                        </td>
+
+                        <td>
+                            {{ person.full_name }}
+                        </td>
+
+                        <td>
+                            {{ person.gender or "Unknown" }}
+                        </td>
+
+                        <td>
+                            {{ person.estimated_age or "Unknown" }}
+                        </td>
+
+                        <td>
+                            {{ person.date_found or "Not provided" }}
+                        </td>
+
+                        <td>
+                            {{ person.location_found or "Not provided" }}
+                        </td>
+
+                        <td>
+
+                            <span class="role-badge">
+                                {{ person.status|capitalize }}
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="management-card">
+
+            <h2>No Found Persons</h2>
+
+            <p>
+                There are currently no found-person records
+                registered in the system.
+            </p>
+
+            <a href="{{ url_for('report_found') }}"
+               class="dashboard-button">
+
+                Register Found Person
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+        <div class="dashboard-header" id="missing" style="margin-top: 60px;">
+
+            <span>DFRS CASE MANAGEMENT</span>
+
+            <h1>Missing Persons (Reported by Family)</h1>
+
+            <p>
+                View missing-person reports submitted by family members.
+                These records are used for identification and reunification.
+            </p>
+
+        </div>
+
+        {% if missing_persons %}
+
+        <div class="users-table-container">
+
+            <table class="users-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Case ID</th>
+
+                        <th>Full Name</th>
+
+                        <th>Gender</th>
+
+                        <th>Age</th>
+
+                        <th>Last Seen Location</th>
+
+                        <th>Status</th>
+
+                        <th>Reported By</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for person in missing_persons %}
+
+                    <tr>
+
+                        <td>
+                            DFRS-MISSING-{{ "%05d"|format(person.id) }}
+                        </td>
+
+                        <td>
+                            {{ person.full_name }}
+                        </td>
+
+                        <td>
+                            {{ person.gender or "Unknown" }}
+                        </td>
+
+                        <td>
+                            {{ person.age or "Unknown" }}
+                        </td>
+
+                        <td>
+                            {{ person.last_seen_location or "Not provided" }}
+                        </td>
+
+                        <td>
+                            <span class="role-badge">
+                                {{ person.status|capitalize }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ reporters.get(person.reported_by, "Unknown") }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="management-card">
+
+            <h2>No Missing Persons</h2>
+
+            <p>
+                No missing-person reports have been submitted
+                by family members yet.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}

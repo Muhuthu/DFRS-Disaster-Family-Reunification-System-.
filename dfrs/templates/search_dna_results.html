@@ -1,0 +1,106 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Search Results | DFRS{% endblock %}
+{% block page_title %}Search Results{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+
+        <div class="dashboard-header">
+            <span>DFRS DNA IDENTIFICATION</span>
+            <h1>Search Results</h1>
+            <p>
+                {% if query %}Sample code search: <strong>{{ query }}</strong>.{% endif %}
+                {% if profile_text %}Profile search against {{ searched_records }} active record(s).{% endif %}
+            </p>
+        </div>
+
+        {% if query %}
+        <div class="dashboard-card">
+            <h2>Records with matching sample code</h2>
+            {% if code_matches %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Sample Code</th>
+                            <th>Person Type</th>
+                            <th>Person ID</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in code_matches %}
+                        <tr>
+                            <td>{{ r.sample_code }}</td>
+                            <td>{{ r.person_type }}</td>
+                            <td>{{ r.person_id }}</td>
+                            <td>{{ r.sample_source or "-" }}</td>
+                            <td>{{ r.status }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No registered DNA records matched "<strong>{{ query }}</strong>".</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if profile_text %}
+        <div class="dashboard-card" style="margin-top:24px;">
+            <h2>Profile matches</h2>
+            <p><code class="dna-sequence">{{ profile_text }}</code></p>
+
+            {% if profile_error %}
+                <div class="flash error">Invalid profile: {{ profile_error }}</div>
+            {% elif ranked %}
+                <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Sample</th>
+                            <th>Person</th>
+                            <th>Result</th>
+                            <th>Likelihood ratio</th>
+                            <th>Loci</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in ranked %}
+                        {% set a = item.analysis %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ item.record.sample_code }}<br><small>{{ item.record.sample_source or "" }}</small></td>
+                            <td>
+                                {{ item.person.full_name if item.person else "(deleted)" }}<br>
+                                <small>{{ item.record.person_type }} person, ID {{ item.record.person_id }}</small>
+                            </td>
+                            <td>
+                                <span class="band-badge band-{{ a.hypothesis }}">
+                                    {{ {"identity": "Same person", "parent_child": "Parent/child", "inconclusive": "Near match - re-test"}[a.hypothesis] }}
+                                </span>
+                            </td>
+                            <td>{{ a.identity_lr_text if a.hypothesis == "identity" else a.kinship_lr_text }}</td>
+                            <td>{{ a.identity_matches }}/{{ a.loci_compared }} identical</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            {% else %}
+                <p>No registered record matches this profile as the same person or as a parent/child.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <a href="{{ url_for('search_dna_page') }}" class="btn">New search</a>
+            <a href="{{ url_for('agent_dashboard') }}" class="btn">Dashboard</a>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

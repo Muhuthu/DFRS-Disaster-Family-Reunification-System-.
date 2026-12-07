@@ -1,0 +1,117 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Match Verification | DFRS{% endblock %}
+{% block page_title %}Match Verification{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS MATCH VERIFICATION</span>
+
+            <h1>
+                Potential Match Verification
+            </h1>
+
+            <p>
+                Review facial recognition results before
+                making an identification decision.
+            </p>
+
+        </div>
+
+        {% if matches %}
+
+        <div class="dashboard-grid">
+
+            {% for match in matches %}
+
+            <div class="dashboard-card">
+
+                <h3>
+                    Match #{{ match.id }}
+                </h3>
+
+                <p>
+                    <strong>Missing Person ID:</strong>
+                    {{ match.missing_person_id }}
+                </p>
+
+                <p>
+                    <strong>Found Person ID:</strong>
+                    {{ match.found_person_id }}
+                </p>
+
+                <p>
+                    <strong>Facial Distance:</strong>
+                    {{ "%.4f"|format(match.facial_distance) }}
+                </p>
+
+                <p>
+                    <strong>Similarity:</strong>
+                    {{ "%.2f"|format(match.similarity) }}%
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    {{ match.status }}
+                </p>
+
+                <p>
+                    <strong>Created:</strong>
+                    {{ match.created_at }}
+                </p>
+
+                <a href="{{ url_for(
+                    'verify_match',
+                    match_id=match.id
+                ) }}"
+                   class="dashboard-button">
+
+                    Review Match
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="dashboard-card">
+
+            <h3>
+                No Potential Matches
+            </h3>
+
+            <p>
+                There are currently no facial recognition
+                matches awaiting review.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+        <div class="required-note">
+
+            <strong>Important:</strong>
+
+            <p>
+                Facial recognition results are potential
+                matches only. They must be reviewed by
+                authorized personnel before an identity
+                is confirmed.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

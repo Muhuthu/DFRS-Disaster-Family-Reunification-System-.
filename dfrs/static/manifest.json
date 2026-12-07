@@ -1,0 +1,23 @@
+{
+  "id": "/family-dashboard",
+  "name": "DFRS - Family Reunification",
+  "short_name": "DFRS",
+  "description": "Report missing relatives, track your case and get updates from disaster response teams.",
+  "start_url": "/family-dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FA",
+  "theme_color": "#142B45",
+  "lang": "en",
+  "categories": ["utilities", "social"],
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Report missing person", "url": "/report-missing", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Track my case", "url": "/track-case", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

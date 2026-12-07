@@ -1,0 +1,400 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Reunification Case #{{ case.id }} - DFRS{% endblock %}
+{% block page_title %}Reunification Case #{{ case.id }}{% endblock %}
+
+{% block content %}
+    <div class="container">
+
+        <h1>
+            Reunification Case #{{ case.id }}
+        </h1>
+
+        <p>
+            Review identification evidence and manage
+            the reunification process.
+        </p>
+
+        <!-- FLASH MESSAGES -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        <!-- CASE STATUS -->
+
+        <div class="dashboard-card">
+
+            <h2>Case Status</h2>
+
+            <p>
+                <strong>Case ID:</strong>
+                {{ case.id }}
+            </p>
+
+            <p>
+                <strong>Identification Status:</strong>
+                {{ case.identification_status }}
+            </p>
+
+            <p>
+                <strong>Reunification Status:</strong>
+                {{ case.reunification_status }}
+            </p>
+
+            <p>
+                <strong>Created:</strong>
+                {{ case.created_at }}
+            </p>
+
+            {% if case.confirmed_at %}
+
+            <p>
+                <strong>Identification Confirmed:</strong>
+                {{ case.confirmed_at }}
+            </p>
+
+            {% endif %}
+
+            {% if case.reunited_at %}
+
+            <p>
+                <strong>Reunited:</strong>
+                {{ case.reunited_at }}
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- MISSING PERSON -->
+
+        <div class="dashboard-card">
+
+            <h2>Missing Person</h2>
+
+            <p>
+                <strong>ID:</strong>
+                {{ missing_person.id }}
+            </p>
+
+            <p>
+                <strong>Name:</strong>
+                {{ missing_person.full_name }}
+            </p>
+
+            <p>
+                <strong>Gender:</strong>
+                {{ missing_person.gender or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Age:</strong>
+                {{ missing_person.age or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Last Seen:</strong>
+                {{ missing_person.last_seen_location
+                   or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ missing_person.status }}
+            </p>
+
+        </div>
+
+        <!-- FOUND PERSON -->
+
+        <div class="dashboard-card">
+
+            <h2>Found Person</h2>
+
+            <p>
+                <strong>ID:</strong>
+                {{ found_person.id }}
+            </p>
+
+            <p>
+                <strong>Name:</strong>
+                {{ found_person.full_name }}
+            </p>
+
+            <p>
+                <strong>Gender:</strong>
+                {{ found_person.gender or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Estimated Age:</strong>
+                {{ found_person.estimated_age
+                   or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Location Found:</strong>
+                {{ found_person.location_found
+                   or "Not provided" }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ found_person.status }}
+            </p>
+
+        </div>
+
+        <!-- FACIAL EVIDENCE -->
+
+        <div class="dashboard-card">
+
+            <h2>Facial Identification Evidence</h2>
+
+            {% if face_match %}
+
+                <p>
+                    <strong>Similarity:</strong>
+                    {{ "%.2f"|format(face_match.similarity) }}%
+                </p>
+
+                <p>
+                    <strong>Facial Distance:</strong>
+                    {{ "%.4f"|format(face_match.facial_distance) }}
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    {{ face_match.status }}
+                </p>
+
+                {% if face_match.reviewed_at %}
+
+                <p>
+                    <strong>Reviewed:</strong>
+                    {{ face_match.reviewed_at }}
+                </p>
+
+                {% endif %}
+
+            {% else %}
+
+                <p>
+                    No facial matching record is available
+                    for this person pair.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- DNA EVIDENCE -->
+
+        <div class="dashboard-card">
+
+            <h2>DNA Identification Evidence</h2>
+
+            {% if dna_match %}
+
+                <p>
+                    <strong>Match Score:</strong>
+                    {{ "%.2f"|format(dna_match.match_score) }}%
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    {{ dna_match.status }}
+                </p>
+
+                {% if dna_match.reviewed_at %}
+
+                <p>
+                    <strong>Reviewed:</strong>
+                    {{ dna_match.reviewed_at }}
+                </p>
+
+                {% endif %}
+
+            {% else %}
+
+                <p>
+                    No DNA matching record is available
+                    for this person pair.
+                </p>
+
+            {% endif %}
+
+            <p>
+                <strong>Privacy:</strong>
+                DNA profile data is not displayed on this page.
+            </p>
+
+        </div>
+
+        <!-- REVIEW NOTES -->
+
+        <div class="dashboard-card">
+
+            <h2>Identification Review</h2>
+
+            {% if case.notes %}
+
+                <p>
+                    {{ case.notes }}
+                </p>
+
+            {% else %}
+
+                <p>
+                    No review notes have been recorded.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- REUNIFICATION STATUS -->
+
+        <div class="dashboard-card">
+
+            <h2>Reunification Progress</h2>
+
+            <p>
+                Current status:
+                <strong>
+                    {{ case.reunification_status }}
+                </strong>
+            </p>
+
+            <form
+                method="POST"
+                action="{{ url_for(
+                    'update_reunification_case',
+                    case_id=case.id
+                ) }}"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="reunification_status">
+                    Update Reunification Status
+                </label>
+
+                <select
+                    name="reunification_status"
+                    id="reunification_status"
+                    required
+                >
+
+                    <option
+                        value="pending"
+                        {% if case.reunification_status == "pending" %}
+                        selected
+                        {% endif %}
+                    >
+                        Pending
+                    </option>
+
+                    <option
+                        value="verification"
+                        {% if case.reunification_status == "verification" %}
+                        selected
+                        {% endif %}
+                    >
+                        Verification
+                    </option>
+
+                    <option
+                        value="approved"
+                        {% if case.reunification_status == "approved" %}
+                        selected
+                        {% endif %}
+                    >
+                        Approved
+                    </option>
+
+                    <option
+                        value="contacting_family"
+                        {% if case.reunification_status == "contacting_family" %}
+                        selected
+                        {% endif %}
+                    >
+                        Contacting Family
+                    </option>
+
+                    <option
+                        value="reunited"
+                        {% if case.reunification_status == "reunited" %}
+                        selected
+                        {% endif %}
+                    >
+                        Reunited
+                    </option>
+
+                    <option
+                        value="closed"
+                        {% if case.reunification_status == "closed" %}
+                        selected
+                        {% endif %}
+                    >
+                        Closed
+                    </option>
+
+                </select>
+
+                <br><br>
+
+                <label for="notes">
+                    Case Notes
+                </label>
+
+                <textarea
+                    name="notes"
+                    id="notes"
+                    rows="5"
+                    placeholder="Enter case notes..."
+                >{{ case.notes or "" }}</textarea>
+
+                <br><br>
+
+                <button
+                    type="submit"
+                    class="dashboard-button"
+                >
+                    Update Case
+                </button>
+
+            </form>
+
+        </div>
+
+        <br>
+
+        <a
+            href="{{ url_for('reunification_cases') }}"
+            class="dashboard-button"
+        >
+            Back to Reunification Cases
+        </a>
+
+        <a
+            href="{{ url_for('agent_dashboard') }}"
+            class="dashboard-button"
+        >
+            Back to Dashboard
+        </a>
+
+    </div>
+{% endblock %}

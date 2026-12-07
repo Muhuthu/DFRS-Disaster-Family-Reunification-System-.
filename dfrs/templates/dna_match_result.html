@@ -1,0 +1,209 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}DNA Match Result | DFRS{% endblock %}
+{% block page_title %}DNA Match Result{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS DNA IDENTIFICATION</span>
+
+            <h1>
+                DNA Comparison Result
+            </h1>
+
+            <p>
+                The system has completed a prototype
+                comparison of the selected DNA profiles.
+            </p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="dashboard-card">
+
+            <h2>Comparison Details</h2>
+
+            <table class="table">
+                <tr>
+                    <th>Missing Person</th>
+                    <td>
+                        {{ missing_person.full_name }} (ID {{ missing_person.id }})
+                        — Sample {{ missing_record.sample_code }}
+                        {% if missing_record.sample_source %}<br><small>Source: {{ missing_record.sample_source }}</small>{% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Found Person</th>
+                    <td>
+                        {{ found_person.full_name }} (ID {{ found_person.id }})
+                        — Sample {{ found_record.sample_code }}
+                        {% if found_record.sample_source %}<br><small>Source: {{ found_record.sample_source }}</small>{% endif %}
+                    </td>
+                </tr>
+                {% if match_record %}
+                <tr>
+                    <th>Review Status</th>
+                    <td>
+                        <span class="status-badge status-{{ match_record.status }}">
+                            {{ match_record.status | replace("_", " ") | title }}
+                        </span>
+                    </td>
+                </tr>
+                {% endif %}
+            </table>
+
+            {% if analysis %}
+
+                <div class="result-banner band-{{ analysis.hypothesis }}">
+                    <h3>
+                        {% if analysis.hypothesis == "identity" %}
+                            Same person — {{ analysis.strength }} support
+                        {% elif analysis.hypothesis == "parent_child" %}
+                            Parent / child relationship — {{ analysis.strength }} support
+                        {% elif analysis.hypothesis == "excluded" %}
+                            Excluded
+                        {% else %}
+                            Inconclusive
+                        {% endif %}
+                    </h3>
+                    <p>{{ analysis.conclusion }}</p>
+                </div>
+
+                <p>
+                    <span class="metric-pill">Loci compared: {{ analysis.loci_compared }}</span>
+                    <span class="metric-pill">Identical loci: {{ analysis.identity_matches }} ({{ "%.0f"|format(analysis.identity_score) }}%)</span>
+                    <span class="metric-pill">Loci sharing an allele: {{ analysis.kinship_consistent }} ({{ "%.0f"|format(analysis.kinship_score) }}%)</span>
+                </p>
+
+                <table class="table">
+                    <tr>
+                        <th>Same-person likelihood ratio</th>
+                        <td>{{ analysis.identity_lr_text }}</td>
+                    </tr>
+                    <tr>
+                        <th>Random match probability</th>
+                        <td>{{ analysis.rmp_text }}</td>
+                    </tr>
+                    <tr>
+                        <th>Parent/child index (CPI)</th>
+                        <td>{{ analysis.kinship_lr_text }}</td>
+                    </tr>
+                    <tr>
+                        <th>Saved match score</th>
+                        <td>
+                            {{ "%.2f"|format(match_score) }}%
+                            <div class="score-bar">
+                                <div class="score-bar-fill"
+                                     style="width: {{ '%.1f'|format([match_score or 0, 100]|min) }}%;"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Allele frequencies from</th>
+                        <td>{{ reference_size }} reference profiles (synthetic population)</td>
+                    </tr>
+                </table>
+
+                <h3>Locus-by-locus comparison</h3>
+
+                <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Locus</th>
+                            <th>Missing person sample</th>
+                            <th>Found person sample</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for locus in analysis.loci %}
+                        <tr>
+                            <td>{{ locus.locus }}</td>
+                            <td>{{ locus.alleles_a|join(", ") }}</td>
+                            <td>{{ locus.alleles_b|join(", ") }}</td>
+                            <td>
+                                {% if locus.identical %}
+                                    <span class="locus-ok">Identical</span>
+                                {% elif locus.shares_allele %}
+                                    <span class="locus-partial">Shares an allele</span>
+                                {% else %}
+                                    <span class="locus-bad">No shared allele</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    {% if analysis.sex_a or analysis.sex_b %}
+                        <tr>
+                            <td>AMEL (sex)</td>
+                            <td>{{ (analysis.sex_a or ["-"])|join(", ") }}</td>
+                            <td>{{ (analysis.sex_b or ["-"])|join(", ") }}</td>
+                            <td>Not used in statistics</td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+                </div>
+
+            {% else %}
+
+                <div class="warning-box">
+                    One or both samples were saved in the old marker format,
+                    so only the legacy marker-overlap score could be computed:
+                    <strong>{{ "%.2f"|format(match_score) }}%</strong>.
+                    Re-register the samples as STR profiles for a full analysis.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <div class="required-note">
+
+            <strong>
+                Important:
+            </strong>
+
+            <p>
+                This is a prototype STR comparison on synthetic
+                data. It must not be interpreted as a
+                forensic identification by itself.
+                An authorized officer must review the
+                available evidence before making an
+                identification decision.
+            </p>
+
+        </div>
+
+        <div class="form-actions">
+
+            <a href="{{ url_for('dna_matching') }}"
+               class="btn btn-secondary">
+
+                Compare Another
+
+            </a>
+
+            <a href="{{ url_for('agent_dashboard') }}"
+               class="btn btn-secondary">
+
+                Return to Dashboard
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

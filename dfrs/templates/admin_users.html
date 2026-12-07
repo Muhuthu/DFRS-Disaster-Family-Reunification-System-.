@@ -1,0 +1,90 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}User Management | DFRS{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>ADMINISTRATION</span>
+
+            <h1>User Management</h1>
+
+            <p>
+                View and manage registered DFRS users.
+            </p>
+
+        </div>
+
+        <div class="users-table-container">
+
+            <table class="users-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        <th>Full Name</th>
+
+                        <th>Email</th>
+
+                        <th>Role</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for user in users %}
+
+                    <tr>
+
+                        <td>
+                            {{ user.id }}
+                        </td>
+
+                        <td>
+                            {{ user.full_name }}
+                        </td>
+
+                        <td>
+                            {{ user.email }}
+                        </td>
+
+                        <td>
+                            <span class="role-badge">
+                                {{ user.role }}
+                            </span>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="4">
+                            No users have been registered yet.
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

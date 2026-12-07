@@ -1,0 +1,180 @@
+{% extends "layouts/public.html" %}
+
+{% block title %}DFRS | Disaster Family Reunification System{% endblock %}
+{% block page_title %}DFRS | Disaster Family Reunification System{% endblock %}
+
+{% block content %}
+    <!-- Navigation -->
+
+    <!-- Hero Section -->
+    <main>
+
+        <section class="hero">
+
+            <div class="container hero-content">
+
+                <div class="hero-text">
+
+                    <span class="hero-label">
+                        DISASTER RESPONSE & FAMILY REUNIFICATION
+                    </span>
+
+                    <h1>
+                        Reconnecting Families
+                        <span>When It Matters Most</span>
+                    </h1>
+
+                    <p>
+                        The Disaster Family Reunification System helps
+                        authorized organizations manage missing and found
+                        persons and support identification and family
+                        reunification during disaster situations.
+                    </p>
+
+                    <div class="hero-buttons">
+
+                        <a href="{{ url_for('register') }}"
+                           class="btn btn-primary">
+                            Get Started
+                        </a>
+
+                        <a href="{{ url_for('services') }}"
+                           class="btn btn-secondary">
+                            Explore Services
+                        </a>
+
+                    </div>
+
+                </div>
+
+                <div class="hero-card">
+
+                    <div class="hero-card-icon">
+                        +
+                    </div>
+
+                    <h3>
+                        Every Person Matters
+                    </h3>
+
+                    <p>
+                        Supporting coordinated identification,
+                        information management and reunification
+                        efforts after disasters.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Introduction -->
+        <section class="intro-section">
+
+            <div class="container">
+
+                <div class="section-heading">
+
+                    <span>OUR MISSION</span>
+
+                    <h2>
+                        Helping People Find Their Loved Ones
+                    </h2>
+
+                    <p>
+                        DFRS provides a centralized platform for
+                        authorized disaster-response stakeholders
+                        to manage information about missing and
+                        found persons.
+                    </p>
+
+                </div>
+
+                <div class="feature-grid">
+
+                    <div class="feature-card">
+
+                        <div class="feature-icon">
+                            01
+                        </div>
+
+                        <h3>
+                            Missing Persons
+                        </h3>
+
+                        <p>
+                            Register and manage reports of people
+                            who are missing during disaster events.
+                        </p>
+
+                    </div>
+
+                    <div class="feature-card">
+
+                        <div class="feature-icon">
+                            02
+                        </div>
+
+                        <h3>
+                            Found Persons
+                        </h3>
+
+                        <p>
+                            Record information about unidentified
+                            or rescued persons to support identification.
+                        </p>
+
+                    </div>
+
+                    <div class="feature-card">
+
+                        <div class="feature-icon">
+                            03
+                        </div>
+
+                        <h3>
+                            Identification
+                        </h3>
+
+                        <p>
+                            Support potential identification using
+                            authorized facial and DNA recognition
+                            technologies.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Call To Action -->
+        <section class="cta-section">
+
+            <div class="container">
+
+                <h2>
+                    Help Make Reunification Possible
+                </h2>
+
+                <p>
+                    Join the platform as an authorized user and
+                    support coordinated disaster response.
+                </p>
+
+                <a href="{{ url_for('register') }}"
+                   class="btn btn-light">
+                    Create an Account
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Register Found Person - DFRS{% endblock %}
+{% block page_title %}Register Found Person{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+
+    <div class="container">
+
+        <div class="dashboard-header">
+
+            <span>DFRS PERSON REGISTRATION</span>
+
+            <h1>Register Found Person</h1>
+
+            <p>
+                Record information about a person who has been
+                found during or after a disaster.
+            </p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+        <div class="management-card">
+
+            <form method="POST"
+                  action="{{ url_for('report_found') }}"
+                  enctype="multipart/form-data"
+                  class="missing-person-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <h2>Personal Information</h2>
+
+                <p class="required-note">
+                    Fields marked with * are required.
+                </p>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="full_name">
+                            Full Name *
+                        </label>
+
+                        <input
+                            type="text"
+                            id="full_name"
+                            name="full_name"
+                            placeholder="Enter full name"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="gender">
+                            Gender
+                        </label>
+
+                        <select id="gender" name="gender">
+
+                            <option value="">
+                                Select gender
+                            </option>
+
+                            <option value="Male">
+                                Male
+                            </option>
+
+                            <option value="Female">
+                                Female
+                            </option>
+
+                            <option value="Other">
+                                Other
+                            </option>
+
+                            <option value="Unknown">
+                                Unknown
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="estimated_age">
+                            Estimated Age
+                        </label>
+
+                        <input
+                            type="number"
+                            id="estimated_age"
+                            name="estimated_age"
+                            min="0"
+                            max="120"
+                            placeholder="Estimated age"
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="date_found">
+                            Date Found
+                        </label>
+
+                        <input
+                            type="date"
+                            id="date_found"
+                            name="date_found"
+                        >
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="location_found">
+                        Location Found
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location_found"
+                        name="location_found"
+                        placeholder="Where was the person found?"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="disaster_event_id">
+                        Related Disaster Event
+                    </label>
+
+                    <select
+                        id="disaster_event_id"
+                        name="disaster_event_id"
+                    >
+
+                        <option value="">
+                            Select disaster event
+                        </option>
+
+                        {% for disaster in disasters %}
+
+                        <option value="{{ disaster.id }}">
+                            {{ disaster.event_name }}
+                            {% if disaster.location %}
+                                - {{ disaster.location }}
+                            {% endif %}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <h2>Physical Information</h2>
+
+                <div class="form-group">
+
+                    <label for="physical_description">
+                        Physical Description
+                    </label>
+
+                    <textarea
+                        id="physical_description"
+                        name="physical_description"
+                        rows="4"
+                        placeholder="Describe physical characteristics such as height, hair, complexion, scars, etc."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="clothing_description">
+                        Clothing Description
+                    </label>
+
+                    <textarea
+                        id="clothing_description"
+                        name="clothing_description"
+                        rows="4"
+                        placeholder="Describe the clothing the person was wearing when found."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="additional_information">
+                        Additional Information
+                    </label>
+
+                    <textarea
+                        id="additional_information"
+                        name="additional_information"
+                        rows="5"
+                        placeholder="Enter any other relevant information."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+    <label for="photo">
+        Photograph
+    </label>
+
+    <input
+        type="file"
+        id="photo"
+        name="photo"
+        accept=".jpg,.jpeg,.png"
+    >
+
+    <p class="required-note">
+        Upload a clear photograph of the found person.
+        Accepted formats: JPG, JPEG, PNG.
+        Maximum size: 5 MB.
+    </p>
+
+</div>
+
+                <button
+                    type="submit"
+                    class="nav-button register-submit"
+                >
+                    Register Found Person
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

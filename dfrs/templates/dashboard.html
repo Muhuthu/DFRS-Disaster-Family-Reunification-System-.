@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}DFRS Dashboard{% endblock %}
+{% block page_title %}DFRS Dashboard{% endblock %}
+
+{% block content %}
+    <main class="dashboard-container">
+
+        <div class="dashboard-header">
+            <h1>Welcome, {{ session["user_name"] }}</h1>
+
+            <p>
+                Disaster Family Reunification System
+            </p>
+        </div>
+
+        <div class="dashboard-card">
+
+            <h2>Welcome to the DFRS Dashboard</h2>
+
+            <p>
+                You have successfully logged into the
+                Disaster Family Reunification System.
+            </p>
+
+            <div class="user-info">
+
+                <p>
+                    <strong>Name:</strong>
+                    {{ session["user_name"] }}
+                </p>
+
+                <p>
+                    <strong>Role:</strong>
+                    {{ session["user_role"] }}
+                </p>
+
+            </div>
+
+        </div>
+
+    </main>
+{% endblock %}

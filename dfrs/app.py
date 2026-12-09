@@ -15,6 +15,8 @@ from PIL import Image, UnidentifiedImageError
 
 import face_model
 import dna_model
+import human_detector
+import gemini_validator  
 
 
 load_dotenv()
@@ -114,6 +116,77 @@ def validate_image_file(file):
     except (UnidentifiedImageError, OSError, ValueError):
         file.stream.seek(0)
         return False
+    
+def validate_human_photo(image_path):
+    """
+    Return (True, warning_message) or (False, error_message).
+
+    Gates:
+      1. YOLO   — is there a person here?         (species-aware)
+      2. dlib   — is there a usable face?          (needed for matching)
+      3. Gemini — is the photo actually good?     (optional, quality only)
+    """
+    if not face_model.FACE_LIB_AVAILABLE:
+        return False, (
+            "Face validation is unavailable on the server. "
+            "Please contact the administrator."
+        )
+
+    # --- Gate 1: YOLO person check ---
+    person_ok, person_msg = human_detector.contains_person(image_path)
+    if not person_ok:
+        return False, (
+            "Please upload a human image. " + person_msg + "."
+        )
+
+    # --- Gate 2: dlib face check ---
+    result = face_model.encode_photo(image_path)
+    if not result.ok:
+        return False, (
+            "Please upload a human image showing a clear, visible face. "
+            + (result.message or "No face detected.")
+        )
+
+    if result.face_size < 80:
+        return False, (
+            "The detected face is too small to be the subject. "
+            "Please upload a closer photograph."
+        )
+
+    # --- Gate 3: Gemini quality check (optional) ---
+    assessment = gemini_validator.assess_photo(image_path)
+
+    if not assessment.get("skipped"):
+        if assessment.get("is_screenshot"):
+            return False, (
+                "This looks like a screenshot. Please upload the "
+                "original photograph of the person."
+            )
+        if assessment.get("is_photo_of_photo_or_screen"):
+            return False, (
+                "This looks like a photo of a photo or screen. "
+                "Please upload the original photograph."
+            )
+        if not assessment.get("contains_person"):
+            return False, (
+                "No clear person was detected in the photograph. "
+                "Please upload a photo of the person."
+            )
+        if assessment.get("image_quality") == "poor":
+            return False, (
+                "The photograph is too blurry or poorly lit. "
+                "Please upload a clearer photograph."
+            )
+
+    warnings = []
+    if assessment.get("skipped"):
+        warnings.append("Gemini quality check was skipped.")
+    elif assessment.get("image_quality") == "acceptable":
+        warnings.append("Photo quality is acceptable but not ideal.")
+    if assessment.get("issues"):
+        warnings.extend(assessment["issues"])
+
+    return True, " | ".join(warnings)
 
 # =========================
 # DATABASE CONFIGURATION
@@ -1060,7 +1133,6 @@ def admin_disasters():
 @app.route("/report-missing", methods=["GET", "POST"])
 def report_missing():
 
-    # Only family members can report missing persons.
     if "user_id" not in session:
         flash("Please log in first.", "error")
         return redirect(url_for("login"))
@@ -1101,8 +1173,7 @@ def report_missing():
         if date_of_birth:
             try:
                 date_of_birth = datetime.strptime(
-                    date_of_birth,
-                    "%Y-%m-%d"
+                    date_of_birth, "%Y-%m-%d"
                 ).date()
             except ValueError:
                 flash("Invalid date of birth.", "error")
@@ -1126,6 +1197,7 @@ def report_missing():
         photos = [p for p in photos if p and p.filename]
 
         saved_filenames = []
+        no_face_files = []
 
         if photos:
 
@@ -1138,6 +1210,18 @@ def report_missing():
 
             os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+            def _cleanup_saved():
+                for saved in saved_filenames:
+                    try:
+                        os.remove(
+                            os.path.join(
+                                app.config["UPLOAD_FOLDER"],
+                                saved
+                            )
+                        )
+                    except OSError:
+                        pass
+
             for photo in photos:
 
                 if not allowed_image(photo.filename):
@@ -1146,17 +1230,7 @@ def report_missing():
                         "Please upload JPG, JPEG or PNG.",
                         "error"
                     )
-                    # Clean up any files already saved this request
-                    for saved in saved_filenames:
-                        try:
-                            os.remove(
-                                os.path.join(
-                                    app.config["UPLOAD_FOLDER"],
-                                    saved
-                                )
-                            )
-                        except OSError:
-                            pass
+                    _cleanup_saved()
                     return redirect(url_for("report_missing"))
 
                 if not validate_image_file(photo):
@@ -1164,37 +1238,59 @@ def report_missing():
                         f"'{photo.filename}' is not a valid JPEG or PNG image.",
                         "error"
                     )
-                    for saved in saved_filenames:
-                        try:
-                            os.remove(
-                                os.path.join(
-                                    app.config["UPLOAD_FOLDER"],
-                                    saved
-                                )
-                            )
-                        except OSError:
-                            pass
+                    _cleanup_saved()
                     return redirect(url_for("report_missing"))
 
                 filename = secure_filename(photo.filename)
-
                 unique_filename = (
-                    f"{datetime.now().strftime('%Y%m%d%H%M%S%f')}_"
-                    f"{filename}"
+                    f"{datetime.now().strftime('%Y%m%d%H%M%S%f')}_{filename}"
                 )
+                dest_path = os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    unique_filename
+                )
+                photo.save(dest_path)
 
-                photo.save(
-                    os.path.join(
-                        app.config["UPLOAD_FOLDER"],
-                        unique_filename
+                # =====================================================
+                # HUMAN PHOTO VERIFICATION (server-side, authoritative)
+                # Gates: YOLO person check + dlib face check + optional Gemini quality
+                # =====================================================
+                is_valid, message = validate_human_photo(dest_path)
+
+                if not is_valid:
+                    try:
+                        os.remove(dest_path)
+                    except OSError:
+                        pass
+                    no_face_files.append(photo.filename)
+                    continue
+
+                if message:
+                    app.logger.info(
+                        "Photo %s: %s", photo.filename, message
                     )
-                )
 
                 saved_filenames.append(unique_filename)
 
+            if not saved_filenames:
+                _cleanup_saved()
+                flash(
+                    "No human could be detected in the uploaded photo(s): "
+                    + ", ".join(no_face_files)
+                    + ". Please upload a clear photograph of a person.",
+                    "error"
+                )
+                return redirect(url_for("report_missing"))
+
+            if no_face_files:
+                flash(
+                    "Some photos were skipped because no human was detected: "
+                    + ", ".join(no_face_files) + ".",
+                    "error"
+                )
+
         # =====================================================
         # Create missing person record
-        # (primary photo = first uploaded)
         # =====================================================
         new_person = MissingPerson(
             full_name=full_name,
@@ -1215,9 +1311,8 @@ def report_missing():
         )
 
         db.session.add(new_person)
-        db.session.flush()  # get new_person.id before commit
+        db.session.flush()
 
-        # Save all photos, first one flagged as primary
         for index, filename in enumerate(saved_filenames):
             db.session.add(
                 MissingPersonPhoto(
@@ -1257,7 +1352,6 @@ def report_missing():
 @app.route("/report-found", methods=["GET", "POST"])
 def report_found():
 
-        # Only disaster response agents can register found persons.
     if "user_id" not in session:
         flash("Please log in first.", "error")
         return redirect(url_for("login"))
@@ -1300,8 +1394,7 @@ def report_found():
         if date_found:
             try:
                 date_found = datetime.strptime(
-                    date_found,
-                    "%Y-%m-%d"
+                    date_found, "%Y-%m-%d"
                 ).date()
             except ValueError:
                 flash("Invalid date found.", "error")
@@ -1318,7 +1411,9 @@ def report_found():
         else:
             disaster_event_id = None
 
-        # Process photograph
+        # =====================================================
+        # Process photograph (single upload)
+        # =====================================================
         if photo and photo.filename:
 
             if not allowed_image(photo.filename):
@@ -1327,6 +1422,7 @@ def report_found():
                     "error"
                 )
                 return redirect(url_for("report_found"))
+
             if not validate_image_file(photo):
                 flash(
                     "The uploaded file is not a valid JPEG or PNG image.",
@@ -1335,23 +1431,37 @@ def report_found():
                 return redirect(url_for("report_found"))
 
             filename = secure_filename(photo.filename)
-
             unique_filename = (
-                f"{datetime.now().strftime('%Y%m%d%H%M%S%f')}_"
-                f"{filename}"
+                f"{datetime.now().strftime('%Y%m%d%H%M%S%f')}_{filename}"
             )
 
-            os.makedirs(
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+            dest_path = os.path.join(
                 app.config["UPLOAD_FOLDER"],
-                exist_ok=True
+                unique_filename
             )
 
-            photo.save(
-                os.path.join(
-                    app.config["UPLOAD_FOLDER"],
-                    unique_filename
+            photo.save(dest_path)
+
+            # =====================================================
+            # HUMAN PHOTO VERIFICATION (server-side, authoritative)
+            # Gates: YOLO person check + dlib face check + optional Gemini quality
+            # =====================================================
+            is_valid, message = validate_human_photo(dest_path)
+
+            if not is_valid:
+                try:
+                    os.remove(dest_path)
+                except OSError:
+                    pass
+                flash(message, "error")
+                return redirect(url_for("report_found"))
+
+            if message:
+                app.logger.info(
+                    "Photo %s: %s", photo.filename, message
                 )
-            )
 
             photo_filename = unique_filename
 
@@ -1391,7 +1501,7 @@ def report_found():
         "report_found.html",
         disasters=disasters
     )
-
+    
 @app.route("/agent/found-persons")
 def found_persons():
 
